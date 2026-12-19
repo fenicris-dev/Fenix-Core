@@ -1,116 +1,34 @@
-Biblioteca Fênix v6.7
+BIBLIOTECA FÊNIX v7.0 (pacote parcial: só o que mudou e o que acompanha)
+Pacote montado na estrutura da regra 78. Suba cada arquivo para a pasta indicada. LEIA PRIMEIRO: MD/fenix-v7.0-pendencias.md.
 
-ESTRUTURA DO REPOSITÓRIO (regra 78): na raiz só o que precisa estar na raiz.
-Raiz       : index.html (Painel), fenix-core.js, versao.json, firestore.rules, LEIAME.txt, fenix-admin.html (só redireciona para admin/fenix-admin.html; transitório)
-admin/     : fenix-admin.html (Painel administrativo)
-templates/ : fenix-template-login.html, fenix-template-onboarding.html, fenix-template-splash.html
-testes/    : app/ (teste de fumaça dos apps) e regras/ (testes das regras do Firestore); rodam no SEU computador e não precisam subir
-MD/        : fenix-livro-das-regras.md, fenix-resumo-do-livro.md, fenix-guia-da-biblioteca.md, fenix-bloco-entrega-de-apps.md
-DOC/       : fenix-livro-das-regras.docx, fenix-resumo-do-livro.docx, fenix-guia-da-biblioteca.docx
-Termos/    : fenix-termos-de-uso.html, fenix-politica-de-privacidade.html
-Icon/ e Logo/ : já estão no repositório e não mudam de nome (apps publicados apontam para eles)
-versoes/   : cópias com a versão no nome, só para controle interno. Pode subir como pasta; NUNCA solte esses arquivos na raiz.
+RAIZ
+  fenix-core.js     Fênix Core v7.0 (configuração remota, região, comerciais, prazo do teste por opções; inclui o acordeão e o teste por dias de uso da v6.9). Cópia publicada, sem versão no nome.
+  firestore.rules   Regras do Firestore v7.0 (mesmas da v6.9, a partir do arquivo do console v6.8). O servidor impõe o teste (15 dias de uso, teto de 45 corridos). NÃO TESTADO no emulador. Publique ANTES do core, depois de rodar os testes e o Playground, e depois de criar os documentos assinantes_nuvem.
+  versao.json       {"core":"7.0","livro":"7.0"}
 
-ARQUIVOS SOLTOS (fora do zip): têm o mesmo nome, sem pastas; cada um vai na pasta indicada acima. O fenix-admin.html solto é o painel de verdade (vai em admin/); o redirecionamento da raiz só existe dentro do zip.
+MD/
+  fenix-livro-das-regras.md       Livro das Regras v7.0 (regras 88 a 91 novas; ajustes nas regras 46, 58, 62, 72 e 77; Histórico v7.0).
+  fenix-guia-da-biblioteca.md     Guia da biblioteca v7.0 (seções 2.32 a 2.35; Changelog v7.0).
+  fenix-resumo-do-livro.md        Resumo do livro v7.0.
+  fenix-bloco-entrega-de-apps.md  Bloco de entrega de apps v7.0 (entrega por destino; itens novos da linha de conferência).
+  fenix-v7.0-pendencias.md        Resposta aos pedidos do app Autônomo x CLT v1.8, o que ainda falta, o que pode quebrar no firestore.rules e a ordem de publicação.
 
-COMO SUBIR (atenção: o GitHub não apaga sozinho o que ficou para trás):
-1) Suba as pastas novas (admin/, templates/, testes/) e os arquivos da raiz, MD/, DOC/ e Termos/ deste pacote.
-2) Depois APAGUE do repositório os arquivos antigos que mudaram de lugar: fenix-template-login.html, fenix-template-onboarding.html e fenix-template-splash.html (da raiz) e as pastas testes-app/ e testes-regras/. O fenix-admin.html da raiz NÃO se apaga: ele é substituído pelo redirecionamento deste pacote.
-3) Abra o Painel (index.html) e toque em "Testar tudo": nenhum item pode ficar em amarelo.
-4) Troque o favorito do Painel administrativo para .../admin/fenix-admin.html.
+DOC/
+  fenix-livro-das-regras.docx, fenix-guia-da-biblioteca.docx, fenix-resumo-do-livro.docx   Versões em Word, convertidas dos arquivos .md (confira a formatação).
 
-Novo na v6.7 (SÓ O CORE e os documentos; NÃO precisa publicar firestore.rules de novo):
-- 24 máscaras novas e mascaras.validar(tipo, valor): PIS, título, CNH, SUS, PIX, NF-e, boleto, cartão, IMEI, EAN, ISBN (10 e 13), ISSN, NCM, CFOP, chassi, Renavam, CNPJ alfanumérico, e-mail, latitude, longitude, duração e mês/ano.
-- CNPJ alfanumérico: os tipos cnpj e cpfcnpj continuam só numéricos; novos apps devem usar cnpjalfa/cpfcnpjalfa.
-- Core só com acréscimos. Apps: nada a fazer. Publique core e documentos como de costume.
-- O firestore.rules da v6.6 (4 e-mails raiz e hierarquia) continua valendo e CONTINUA precisando ser publicado, se ainda não foi.
+Termos/
+  fenix-termos-de-uso.html, fenix-politica-de-privacidade.html   v7.0, com os anexos "Perfil de cada aplicativo" e "Aplicativos de cálculo pessoal" (sem revisão de advogado; confirme antes de publicar).
 
-Da v6.6 continuam (administração; PRECISA PUBLICAR o firestore.rules):
-- Os 4 e-mails raiz valem em tudo: fenicris@gmail.com (SUPREMO), fenicris.dev@gmail.com, trampodofenix@gmail.com e baudofenix@gmail.com.
-- Hierarquia: qualquer administrador cadastra administradores e auxiliares; nenhum administrador altera ou apaga outro administrador; cada administrador gere só os auxiliares que ele criou; só o Supremo remove administradores e auxiliares de outros. Cadastros antigos (sem criadoPor) ficam com o Supremo.
-- Core: só acréscimos. Painel administrativo ajustado. Apps: nada a fazer.
-- Publicar: regra 46 (copie as regras do console, compare, npm test em testes/regras/, Playground, publicar). Os testes NÃO foram executados por mim.
-- Recomendado: verificação em duas etapas na conta fenicris@gmail.com (ponto único). Trocar o Supremo exige editar regras e core.
+templates/
+  fenix-template-login.html, fenix-template-onboarding.html, fenix-template-splash.html   Só a versão sobe para 7.0.
 
-Da v6.5 continuam (SÓ MUDA O firestore.rules; o resto sobe o número):
-- O firestore.rules agora junta três coisas que estavam separadas: a biblioteca v6.4, as regras que estão PUBLICADAS no seu console (Controle de Compras: ambientes e catálogo de produtos; administração raiz; reforços v5.9) e o bloco novo do app Laudos Técnicos (verificação por QR Code).
-- ESTE ARQUIVO PRECISA SER PUBLICADO no console (diferente da v6.4). Ordem: 1) publique core e documentos; 2) no seu computador, rode npm install e npm test em testes/regras/ (casos novos incluídos; não executei por falta de emulador); 3) teste no Playground; 4) publique.
-- CUIDADO: ao publicar, passam a valer no banco o teste de 15 dias com modo somente leitura, a equipe Fênix e os prêmios, que o console de hoje NÃO aplica. Empresa com teste vencido e sem licença fica só em leitura; app com cópia do core anterior à 4.9 não cria empresa. Confira o selo de core dos apps antes.
-- Regra 46: sempre cole no chat as regras que estão no console antes de publicar, para não perder blocos de outros apps.
-- Ainda fora do arquivo: go_publico/go_reservas (Fênix Go, regra 81) e storage.rules (regra 82e). Envie para a próxima versão.
-- Nada muda no core, nos Termos nem na Política, a não ser o número.
+testes/regras/
+  teste-regras.mjs (40 casos da v6.9; NÃO executados; pelo menos 81 testes antigos cobrem blocos que o firestore.rules do console não tem), LEIAME.txt.
+  package.json e firebase.json: não mudaram, continuam os de antes.
+testes/app/
+  teste-consultas.mjs (espera o selo 7.0), LEIAME.txt.
+  fumaca-modelo.mjs e teste-mascaras.mjs: não mudaram, continuam os de antes.
 
-Da v6.4 continuam (consolida as versões 6.2 e 6.3, feitas em outro app):
-- Regra 81 (agendamento com página pública e cliente final) e módulo FenixCore.reservas no core; exceção do cliente final na regra 58.
-- Regra 82 (dados dos clientes: core ou meios do cliente; hoje, Fênix | Cofre Digital).
-- Regra 47 reescrita: excluir um item pede "Tem certeza que quer excluir X?"; digitar APAGAR só nas ações em massa. Resumo, manual e Guia agora dizem o mesmo que o Livro.
-- Termos de Uso e Política de Privacidade: anexo novo "Aplicativos de agendamento" (faltava; a regra 81i o exigia), além do anexo do Cofre Digital. "Atualizado em" 25/11/2026. Texto redigido sem advogado: publique a pasta Termos/ e peça revisão antes do lançamento público.
-- Guia: seção 2.27 (reservas), Seção 18 e a entrada da v6.2, que faltavam. Core: só a versão sobe (saíram marcas de edição dos comentários).
-- NÃO está neste pacote (não foi enviado): o bloco go_publico/go_reservas do firestore.rules e o storage.rules. Sem o bloco, o Firestore recusa FenixCore.reservas. O firestore.rules só sobe o número: não precisa publicar de novo no console.
-- Nada muda para os apps já publicados.
+versoes/   Cópias com a versão no nome (-v7.0), só controle interno (as regras: firestore-v7.0.rules). Nunca vai para a raiz do repositório e nenhum app aponta para elas.
 
-Da v6.1 continuam (consolida o pacote do colaborador v5.9 e v6.0; tudo no mesmo número):
-- Regras 79 (apps de estudo) e 80 (salas online) do pacote do colaborador, conferidas e mantidas. O Resumo agora traz as duas.
-- O bloco das salas está DENTRO do firestore.rules. O arquivo firestore.rules-salas deixou de existir: se você o subiu para a raiz do repositório, APAGUE-o.
-- Core: entrarAnonimo espera o Firebase restaurar o login (authStateReady), para não trocar por anônimo quem já está logado. Só correção.
-- Livro, regra 80(f): o app segue a escolha da regra 77; a nuvem da sala é à parte.
-- Painel, página administrativa, firestore.rules, testes/, Resumo, bloco de entrega e templates sobem para 6.1. Termos e Política: texto igual ao da v6.0 (16/11/2026), só o número da versão.
-- testes/regras/ ganhou casos das salas (não executados por mim, sem emulador): rode npm install e npm test no seu computador.
-- ORDEM para usar salas: 1) publicar core e documentos; 2) Firebase > Authentication > ligar "Anônimo"; 3) publicar o firestore.rules pelo checklist da regra 46 (backup, npm test, Playground); 4) testar com 2 aparelhos.
-- Pendente de decisão sua: as regras deixam qualquer pessoa logada criar sala (a licença do anfitrião é conferida só pelo app); e a cláusula de menores de idade dos Termos e da Política (LGPD, art. 14) merece revisão de advogado antes do lançamento público.
-- Nada muda para os apps já publicados.
-
-Da v5.8 continuam:
-- Livro, Ficha de aplicação: a regra 32 (splash de abertura) agora consta entre as regras que valem SEMPRE, como o texto dela já dizia; o grupo B (login) passa a ser as regras 23 a 31 e 67.
-- Livro, regra 62: o aviso automático do teste de 15 dias nos apps antigos vale desde a v5.1 (estava escrito v5.6).
-- O restante só sobe a versão (core, versao.json, Painel, página administrativa, templates, Termos e Política). O texto dos Termos e da Política NÃO mudou; publique a pasta Termos/ só para o número da versão acompanhar. As regras do Firestore continuam com o mesmo conteúdo da v16.
-- Nada muda para os apps já publicados.
-
-Novo na v5.7:
-- Regra 78: estrutura de pastas do repositório, para a biblioteca e como modelo para cada app (raiz só com o essencial; MD/, DOC/, Icon/ e versoes/ nos apps). Apps já publicados não são afetados; cada app segue a regra na próxima alteração dele.
-- Regra 73: o assistente de IA que não abrir o GitHub Pages tenta o endereço alternativo https://raw.githubusercontent.com/fenicris-dev/Fenix-Core/main/ + caminho (só para ler).
-- Regra 72: a Conferência de entrega ganhou o item 9 (estrutura de pastas).
-- Política de Privacidade: passa a informar o código de indicação da campanha "Compartilhe e ganhe". Os Termos só sobem a versão. Publique a pasta Termos/.
-- O restante só sobe a versão. As regras do Firestore continuam com o mesmo conteúdo da v16.
-
-Novo na v5.6:
-- Termos de Uso e Política de Privacidade passam a informar a escolha da regra 77 (onde guardar os dados: só neste aparelho, padrão, ou na nuvem; risco de perda ao formatar ou limpar o histórico; dá para mudar em Ajuda ou Configurações). Como o texto mudou, a data "Atualizado em" dos dois agora é 09/11/2026. Publique a pasta Termos/ no GitHub Pages.
-- O resto só sobe a versão. As regras do Firestore continuam com o mesmo conteúdo da v16.
-
-Da v5.5 continuam:
-- Regra 77: onde guardar os dados. No primeiro acesso o app pergunta: só neste aparelho (PADRÃO, com o aviso de que formatar, limpar o histórico ou os dados do navegador apaga tudo) ou na nuvem da Fênix; dá para mudar depois em Ajuda ou Configurações.
-- Core: FenixCore.armazenamento (iniciar, perguntar, montarConfig, modo, nuvem, escolheu, definir). O core não liga a sincronia sozinho: cada app consulta armazenamento.nuvem(app).
-- As regras do Firestore NÃO mudam nesta versão (só o número no cabeçalho); se você já publicou a v16, não precisa publicar de novo.
-
-Da v5.4 continuam:
-- Regras 74, 75 e 76: botão Compartilhar em todo app e campanha "Compartilhe e ganhe" (1 ano de acesso a outro app, só depois que o indicado contratar a licença, liberação manual, nunca em dinheiro).
-- Core: FenixCore.compartilhar, FenixCore.indicacoes e FenixCore.admin.indicacoes.
-- admin/fenix-admin.html: nova aba Indicações (liga e desliga a campanha, lista de indicados, liberar prêmio).
-- ATENÇÃO: as regras do Firestore MUDAM (v16). Siga o checklist da regra 46: publique primeiro o core e o admin/fenix-admin.html no GitHub, rode npm test em testes/regras/, e só depois publique o firestore.rules no console. Depois, em Firestore, nada precisa ser criado à mão: a aba Indicações cria config/indicacoes ao ligar a campanha.
-- Confira a lista APPS_PREMIO no fenix-core.js (nomes e endereços dos apps do prêmio) antes de ligar a campanha.
-
-Da v5.3 continuam:
-- Regra 72: toda entrega de app termina com a linha "Conferência de entrega" (versão no nome, cópia index.html, zip com LEIAME, selo, Changelog e Manual, teste de fumaça, versão de volta).
-- Regra 73: quando quem constrói o app não consegue abrir os links do GitHub Pages, diz isso e pede os arquivos anexados.
-- MD/fenix-bloco-entrega-de-apps.md: bloco curto para colar no começo do chat de cada app (junto com o zip da biblioteca anexado). Suba também para o repositório, na pasta MD/.
-- Não esqueça de subir o index.html (Painel) e todas as pastas: Termos/, MD/, DOC/.
-- Core e regras do Firestore não mudam de conteúdo (só a versão sobe para 5.3).
-
-Da v5.2 continuam:
-- Regra 71, saída protegida: nenhuma tela com edição em andamento fecha sem perguntar "Continuar editando" ou "Sair sem salvar" (Voltar, Cancelar, fechar janela, Voltar do celular, fechar ou recarregar a aba; puxar a tela para atualizar fica desligado). Core: FenixCore.saida (confirmar, guardar, proteger, formulario). Cada app passa a usar na próxima alteração dele.
-- IMPORTANTE ao publicar: suba TAMBÉM o index.html (o Painel). Ele é um arquivo separado do core; se ficar na versão antiga, o Painel mostra "está na versão X e o painel está na Y" mesmo com o core novo.
-- As regras do Firestore não mudam de conteúdo (só o cabeçalho sobe para 5.2).
-
-Da v5.1 continuam:
-- Aviso automático do teste de 15 dias e do somente leitura, inclusive nos apps ANTIGOS: com o core 5.1 publicado, todo app com login pelo criarModuloAuth passa a ler o acesso depois do login, a travar as gravações do core e a mostrar uma faixa fixa no rodapé (amarela e fechável no teste; vermelha em somente leitura), com o botão de WhatsApp. Sem alterar nenhum app. FenixCore.licenca.automatico(false) desliga. Apps só no aparelho (sem login) não recebem a faixa.
-- AVISE OS CLIENTES ANTES de publicar o core 5.1 e de carimbar as empresas (admin/fenix-admin.html): quem tem teste vencido vê a faixa vermelha e perde a gravação.
-- As regras do Firestore não mudam de conteúdo (só o cabeçalho sobe para 5.1).
-
-Da v5.0 continuam:
-- Seção 12 do livro, regras 64 a 70: texto de usuário na tela sem injetar código (64), versão do esquema dos dados (65), cota do Firestore (66), excluir minha conta e meus dados (67), teste de fumaça (68), acessibilidade básica (69) e plano de volta (70).
-- Core: FenixCore.seguranca (escaparHTML, html, bruto, urlSegura) e FenixCore.esquema (versao, migrar). Só acréscimos.
-- Esclarecimentos no livro sobre as regras 53 e 61, 58 e 62, e 7 a 11 (sem renumerar, para não quebrar referências).
-- As regras do Firestore NÃO mudam de conteúdo (só o cabeçalho sobe para a 5.0): não precisam ser republicadas no console. Se quiser, a v4.9 já publicada continua valendo.
-- Os testes de regras e o teste de fumaça não foram executados por mim contra o banco/emulador real; rode no seu computador.
-
-Ordem para publicar: 1) core, versao.json, Painel, admin/fenix-admin.html, templates, Termos, MD/ e DOC/ no GitHub; 2) Painel: "Testar tudo" e "Rodar testes ao vivo" (nenhum item em amarelo); 3) se a v4.9 ainda não foi publicada, siga a ordem do LEIAME dela (regras do Firestore e carimbar as empresas) antes ou junto.
+AINDA NÃO FEITOS: admin/fenix-admin.html (telas de assinantes, config_apps e audiência), index.html (Painel), fenix-admin.html. Pela regra 7 eles também sobem para a 7.0.

@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * FÊNIX CORE v6.7
+ * FÊNIX CORE v7.0
  *
  * CONVENÇÃO DE NOME (DUAS CÓPIAS A CADA ENTREGA):
  * O endereço oficial é SEMPRE fenix-core.js (sem número de versão no nome nem
@@ -321,6 +321,9 @@
         botão Voltar do celular e puxar para atualizar desligado) e
         formulario(form) (detecta campos alterados). Só acréscimos.
  * v5.3 — só a versão sobe (nenhuma função nova): nivelamento com o livro.
+ * v7.0 — CONFIGURAÇÃO REMOTA, REGIÃO E COMERCIAIS (só acréscimos; pedido do app Autônomo x CLT v1.8): (1) NOVO `FenixCore.configRemota` (`carregar(db, app)` lê `config_apps/_todos` e `config_apps/{app}`, mescla com o do app vencendo, valida, guarda cache no aparelho e funciona offline; também `validar`, `mesclar`, `lerCache` e `opcoesTeste`). (2) NOVO `FenixCore.audiencia` (`registrar`, `revogar`, `contar` só para administrador, `lerLocal`, `salvarLocal`, `limparLocal`, `recusar`, `jaRespondeu` e `montarSeletor`, o seletor de UF e cidade com consentimento opcional). (3) NOVO `FenixCore.comerciais` (`escolherPatrocinador`: cidade, UF, nacional e Fênix; `montarComercial`: comercial curto da Fênix no teste, uma vez por dia, ou "portão diário" depois do teste, com cronômetro que só conta com a página visível; vídeo só por youtube-nocookie; janela com ✕ que não fecha ao tocar fora). (4) `armazenamento.perguntar`, `iniciar` e `montarConfig`: nova opção `motivoSemNuvem` (com "assinantes" o texto diz que a nuvem é exclusiva de quem assina). (5) `licenca.acesso(dados, agora, app, opcoes)` e `licenca.acessoLocal(nomeApp, agora, opcoes)`: `opcoes.diasTeste` (1 a 365; padrão 15) e `opcoes.diasTeto` (padrão 45, ou 3 vezes o prazo quando maior); sem opções, tudo como na v6.9. (6) `admin.assinantes` (`listar`, `conceder`, `revogar`), `admin.configApps` (`ler`, `salvar`) e `admin.audiencia.contar`; `admin.clientes.definirLicenca` grava `assinantes_nuvem` ao conceder licença definitiva e marca `ativo:false` ao voltar para teste. Exige as coleções `config_apps`, `audiencia_acessos` e `assinantes_nuvem` no `firestore.rules` (já estão no da v7.0). Chamadas antigas continuam valendo.
+ * v6.9 — ACORDEÃO EXCLUSIVO E TESTE POR DIAS DE USO: (1) NOVO `FenixCore.acordeao.iniciar(container)` (regra 18): quando há mais de um acordeão no mesmo grupo (mesma tela ou mesmo container, no mesmo nível), abrir um fecha o que estava aberto; serve para `<details>` e para cabeçalhos com `aria-expanded` + `aria-controls`; acordeão dentro de acordeão não fecha o de fora; grupo marcado com `data-acordeao-livre` fica de fora. (2) MUDA (regra 62): o teste gratuito passa a contar DIAS DE USO (15 dias em que o cliente abre o app; vários acessos no mesmo dia contam um), com teto de 45 dias corridos desde o primeiro acesso; o dia vale pelo horário de Brasília. `licenca.acesso` devolve também `diasUsados`, `prazoMaximo` e `encerradoPor`; novo contador `empresas_uso/{empresaId}` (`licenca.lerUso`, `licenca.registrarUso`), registrado sozinho por `licenca.carregar`; empresas sem contador continuam contando dias corridos até o primeiro registro; `acessoLocal` guarda os dias de uso no aparelho; `backup.baixarJSON` leva a marca `_fenixTeste` (início e dias usados) e `backup.aplicarTeste(app, dados)` a recupera ao restaurar (vale o mais restritivo, então apagar os dados e restaurar não zera o teste); `admin.clientes.prorrogarTeste` soma dias de uso e `admin.clientes.reiniciarTeste` zera o contador. Exige `firestore.rules` com a coleção `empresas_uso` (ver pendências da v6.9). Chamadas antigas continuam valendo.
+ * v6.8 — FICHA DE FUNÇÕES, CONSULTAS POR API E ENDEREÇO PADRÃO (só acréscimos): `FenixCore.funcoes` (catálogo da Ficha A a S, `ler`, `situacao`, `diferenca`, `metaTags`, `texto`; marcador `fenix-ficha` + `fenix-ficha-off` no <head>); `FenixCore.consultas` (`cnpj`, `cep`, `isbn`, `gtin`, `fipe`, `ibge`, `ncm`, `banco`, `ddd`, `cnae`, `ligar`; primária + secundárias que só completam o que falta; cache de 24 h; tempo limite de 8 s; sem Firestore); `FenixCore.endereco` (campos padrão, `html`, `ligar`, abreviação de logradouro, complemento e títulos). CPF só com validação.
  * v6.7 — NOVAS MÁSCARAS E VALIDADORES (só acréscimos): `mascaras.validar(tipo, valor)` (formato e dígito verificador) para cpf, cnpj, pis, titulo, cnh, cns, nfe, boleto, cartao, imei, ean, isbn, issn, renavam etc.; 24 tipos novos de data-mask (pis, titulo, cnh, cns, pix, nfe, boleto, cartao, validadecartao, imei, ean, isbn, issn, ncm, cfop, chassi, renavam, cnpjalfa, cpfcnpjalfa, email, latitude, longitude, duracao, mesano); CNPJ alfanumérico (cnpjalfa); `isbn10para13`, `isbn13para10`, `pixTipo`; `valorLimpo` entende os tipos novos. Os tipos antigos não mudaram.
  * v6.6 — administração (regra 63): os 4 e-mails raiz (entra baudofenix@gmail.com e trampodofenix@gmail.com na lista do core); Supremo = fenicris@gmail.com (`admin.SUPREMO`, `admin.ehSupremo`); hierarquia na equipe: `criadoPor`/`criadoEm`, `admin.equipe.podeGerir`; `admin.equipe.salvar(db, membro, por)` grava quem criou. Só acréscimos; chamadas antigas continuam valendo (o 3º argumento só é exigido ao CRIAR um membro novo).
  * v6.5 — só a versão sobe (nenhuma função nova): nivelamento com o livro; o firestore.rules ganha a mescla com as regras do console e o bloco dos Laudos.
@@ -1273,6 +1276,34 @@ const backup = {
     try { localStorage.setItem(_BACKUP_ULTIMO + nomeApp, new Date().toISOString()); } catch (e) { /* sem storage */ }
   },
 
+  /**
+   * v6.9: marca do teste gratuito deste aparelho ({ inicio, diasUsados, ultimoDia }) para guardar no backup;
+   * null se este app ainda não conta o teste no aparelho (app com login e banco conta no servidor).
+   */
+  marcaTeste(nomeApp) {
+    try {
+      if (!localStorage.getItem(_chaveUsoLocal(nomeApp)) && !localStorage.getItem(_chaveAcessoLocal(nomeApp))) return null;
+      const o = licenca._usoLocal(nomeApp, new Date(), false);
+      return { inicio: o.inicio, diasUsados: o.diasUsados, ultimoDia: o.ultimoDia };
+    } catch (e) { return null; }
+  },
+
+  /**
+   * v6.9: chame ao IMPORTAR um backup, com o objeto lido do arquivo. Se ele traz `_fenixTeste`, junta com o que
+   * o aparelho já tem ficando com o mais restritivo (primeiro acesso mais antigo, mais dias usados), então
+   * limpar o navegador e restaurar o backup não reinicia o teste. Backup sem a marca é ignorado.
+   * @returns {boolean} true se a marca valia e foi aplicada
+   */
+  aplicarTeste(nomeApp, dadosImportados) {
+    const m = dadosImportados && typeof dadosImportados === "object" ? dadosImportados._fenixTeste : null;
+    if (!m || typeof m.inicio !== "string" || isNaN(new Date(m.inicio).getTime()) || !Number.isFinite(m.diasUsados) || !Number.isFinite(m.ultimoDia)) return false;
+    const hoje = new Date();
+    const atual = licenca._usoLocal(nomeApp, hoje, false);
+    const ini = new Date(m.inicio).getTime() < new Date(atual.inicio).getTime() ? m.inicio : atual.inicio;
+    const novo = { inicio: ini, diasUsados: Math.max(Math.floor(m.diasUsados), atual.diasUsados), ultimoDia: Math.max(Math.floor(m.ultimoDia), atual.ultimoDia) };
+    try { localStorage.setItem(_chaveUsoLocal(nomeApp), JSON.stringify(novo)); return true; } catch (e) { return false; }
+  },
+
   /** Dias inteiros desde o último backup (ou desde a 1ª abertura, se nunca fez). null se não der para saber. */
   diasSemBackup(nomeApp) {
     const ref = backup.ultimo(nomeApp) || _lerData(_BACKUP_INICIO + nomeApp);
@@ -1285,7 +1316,14 @@ const backup = {
    */
   baixarJSON(nomeApp, dados) {
     const hoje = new Date().toISOString().slice(0, 10);
-    const blob = new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" });
+    // v6.9: o backup leva a marca do teste (início e dias usados); ao restaurar, backup.aplicarTeste a recupera.
+    // Só em backup que é um objeto; se for lista (array), o app guarda backup.marcaTeste(nomeApp) num campo seu.
+    let conteudo = dados;
+    if (dados && typeof dados === "object" && !Array.isArray(dados)) {
+      const marca = backup.marcaTeste(nomeApp);
+      if (marca) conteudo = { ...dados, _fenixTeste: marca };
+    }
+    const blob = new Blob([JSON.stringify(conteudo, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -3360,7 +3398,7 @@ function criarModuloAcesso(db, colecao = "perfis") {
 // 22. SELO DE VERSÕES (v4.6, regra 61) — "v3.2 | c 4.6" + aviso de core novo
 // ============================================================================
 
-const _CORE_VERSAO = "6.7";
+const _CORE_VERSAO = "7.0";
 const _VERSOES_URL = "https://fenicris-dev.github.io/Fenix-Core/versao.json";
 const _VERSOES_CHAVE = "fenix_versoes_check";
 const _VERSOES_INTERVALO = 6 * 60 * 60 * 1000; // consulta a rede no máximo a cada 6 horas
@@ -3487,9 +3525,12 @@ const versoes = {
 // ============================================================================
 /**
  * Como funciona (resumo; o detalhe está no Guia, seção 2.19):
- *  - O cliente usa tudo por 15 dias a partir do início do teste: o campo
- *    empresas/{id}.testeInicio (gravado pelo servidor quando a empresa é criada,
- *    ou carimbado pelo administrador nas empresas que já existiam).
+ *  - O cliente usa tudo por 15 DIAS DE USO (v6.9): só contam os dias em que ele
+ *    abre o app (vários acessos no mesmo dia contam um), no horário de Brasília,
+ *    com teto de 45 dias corridos desde o primeiro acesso. O primeiro acesso é o
+ *    campo empresas/{id}.testeInicio (gravado pelo servidor quando a empresa é
+ *    criada, ou carimbado pelo administrador nas empresas que já existiam) e os
+ *    dias de uso ficam em empresas_uso/{id} = { diasUsados, ultimoUso }.
  *  - Depois disso, só com licença: licenca = "tempo" (com licencaAte) ou
  *    "definitiva". Sem licença, o acesso vira SOMENTE LEITURA: não cria, não
  *    edita e não apaga; continua vendo os registros e exportando o backup.
@@ -3497,11 +3538,20 @@ const versoes = {
  *    o aviso com montarAviso(). As regras do Firestore são a trava de verdade;
  *    a do cliente evita o erro feio e só vale depois de carregar/definirAcesso.
  */
-const _DIAS_TESTE = 15;
+const _DIAS_TESTE = 15;        // dias DE USO do teste gratuito (v6.9, regra 62)
+const _DIAS_TETO_TESTE = 45;   // teto de dias corridos desde o primeiro acesso (v6.9)
+const _FUSO_BR_MS = 3 * 60 * 60 * 1000; // Brasília = UTC-3 (sem horário de verão desde 2019)
+/** Número do dia (inteiro) no horário de Brasília. */
+function _diaBR(d) { return Math.floor((d.getTime() - _FUSO_BR_MS) / _MS_DIA); }
+/** Instante 00:00 (Brasília) do dia de número `dia`. */
+function _inicioDiaBR(dia) { return new Date(dia * _MS_DIA + _FUSO_BR_MS); }
+/** Meio-dia (Brasília) do dia `dia`: usado para mostrar a data sem erro de fuso. */
+function _meioDiaBR(dia) { return new Date(dia * _MS_DIA + _FUSO_BR_MS + 12 * 60 * 60 * 1000); }
 const _WHATS_VENDAS = "5579999680880";
 let _avisoAutoLigado = true; // v5.1: aviso e leitura automáticos depois do login
 let _avisoManual = false;    // v5.1: o app chamou montarAviso e cuida do aviso
 const _chaveAcessoLocal = (app) => "fenix_teste_inicio_" + String(app || "app");
+const _chaveUsoLocal = (app) => "fenix_teste_uso_" + String(app || "app");
 const _chaveLicencaLocal = (app) => "fenix_licenca_local_" + String(app || "app");
 const _chaveAcessoCache = (uid) => "fenix_acesso_" + String(uid || "");
 
@@ -3522,18 +3572,21 @@ function _ddmmaaaa(d) {
 Object.assign(licenca, {
   /** Dias do teste gratuito. */
   DIAS_TESTE: _DIAS_TESTE,
+  /** Teto de dias corridos do teste, desde o primeiro acesso (v6.9). */
+  DIAS_TETO_TESTE: _DIAS_TETO_TESTE,
   /** WhatsApp de vendas (só números, com 55). */
   WHATSAPP: _WHATS_VENDAS,
 
   /**
    * Situação de acesso de uma empresa (ou do espelho licencas/{hash}).
    * @returns {{tipo:string, modo:"teste"|"ativa"|"somente-leitura", podeGravar:boolean, dias:(number|null), fim:(Date|null), motivo:string}}
-   *   modo "teste": dentro dos 15 dias (dias = quantos faltam, contando o dia de hoje);
+   *   modo "teste": dentro dos 15 dias de uso e do teto de 45 dias corridos (dias = quantos dias de uso faltam, contando hoje;
+   *   diasUsados = dias de uso até hoje; prazoMaximo = último dia possível do teste; v6.9);
    *   modo "ativa": licença por tempo ou definitiva em dia;
-   *   modo "somente-leitura": teste encerrado ou licença vencida (motivo: teste-encerrado | licenca-vencida | licenca-sem-prazo).
+   *   modo "somente-leitura": teste encerrado ou licença vencida (motivo: teste-encerrado | licenca-vencida | licenca-sem-prazo; no teste, encerradoPor: dias-de-uso | prazo-maximo).
    *   Empresa sem testeInicio (criada antes da v4.9, ainda não carimbada) fica liberada (motivo "teste-sem-inicio").
    */
-  acesso(dados, agora) {
+  acesso(dados, agora, _app, opcoes) {
     const hoje = agora || new Date();
     const d = dados && typeof dados === "object" ? dados : {};
     const t = String(d.licenca || "").trim().toLowerCase();
@@ -3547,17 +3600,36 @@ Object.assign(licenca, {
     }
     const ini = _paraData(d.testeInicio);
     if (!ini) return { tipo: "teste", modo: "teste", podeGravar: true, dias: null, fim: null, motivo: "teste-sem-inicio" };
-    const fim = new Date(ini.getTime() + _DIAS_TESTE * _MS_DIA);
-    if (hoje.getTime() >= fim.getTime())
-      return { tipo: "teste", modo: "somente-leitura", podeGravar: false, dias: 0, fim, motivo: "teste-encerrado" };
-    return { tipo: "teste", modo: "teste", podeGravar: true, dias: Math.ceil((fim.getTime() - hoje.getTime()) / _MS_DIA), fim, motivo: "" };
+    // v7.0: prazo do teste configurável (opcoes.diasTeste 1 a 365; padrão 15) e teto em dias corridos
+    // (opcoes.diasTeto; padrão 45, ou 3 vezes o prazo configurado quando maior). Sem opções: igual à v6.9.
+    const op = opcoes && typeof opcoes === "object" ? opcoes : {};
+    const diasTeste = Number.isInteger(op.diasTeste) && op.diasTeste >= 1 && op.diasTeste <= 365 ? op.diasTeste : _DIAS_TESTE;
+    const diasTeto = Number.isInteger(op.diasTeto) && op.diasTeto >= diasTeste ? op.diasTeto : Math.max(_DIAS_TETO_TESTE, diasTeste * 3);
+    const diaIni = _diaBR(ini), diaHoje = _diaBR(hoje);
+    const ult = _paraData(d.ultimoUso);
+    const contadorValido = typeof d.diasUsados === "number" && d.diasUsados >= 0 && (!ult || _diaBR(ult) >= diaIni);
+    // Dias de uso contando hoje. Com contador: o registrado, mais 1 se hoje ainda não foi registrado.
+    // Sem contador (empresa anterior à v6.9 ou ainda sem o primeiro registro): dias corridos desde o início.
+    const usados = contadorValido
+      ? d.diasUsados + ((!ult || _diaBR(ult) < diaHoje) ? 1 : 0)
+      : Math.max(1, diaHoje - diaIni + 1);
+    const limiteDia = diaIni + diasTeto;                  // primeiro dia fora do teto
+    const fim = _inicioDiaBR(limiteDia);                  // quando o prazo máximo acaba
+    const prazoMaximo = _meioDiaBR(limiteDia - 1);        // último dia possível (para mostrar)
+    if (usados > diasTeste)
+      return { tipo: "teste", modo: "somente-leitura", podeGravar: false, dias: 0, fim, prazoMaximo, diasUsados: diasTeste, motivo: "teste-encerrado", encerradoPor: "dias-de-uso" };
+    if (diaHoje >= limiteDia)
+      return { tipo: "teste", modo: "somente-leitura", podeGravar: false, dias: 0, fim, prazoMaximo, diasUsados: usados, motivo: "teste-encerrado", encerradoPor: "prazo-maximo" };
+    const restantes = Math.min(diasTeste - usados + 1, limiteDia - diaHoje);
+    return { tipo: "teste", modo: "teste", podeGravar: true, dias: restantes, fim, prazoMaximo, diasUsados: usados, motivo: "" };
   },
 
   /** Texto único para o usuário (português claro). Vazio quando a licença está em dia. */
   mensagem(a) {
     if (!a) return "";
     if (a.modo === "teste" && a.dias != null)
-      return "Teste gratuito: " + (a.dias === 1 ? "resta 1 dia" : "restam " + a.dias + " dias") + " (até " + _ddmmaaaa(a.fim) + ").";
+      return "Teste gratuito: " + (a.dias === 1 ? "resta 1 dia de uso" : "restam " + a.dias + " dias de uso")
+        + " (só contam os dias em que você abre o app" + (a.prazoMaximo ? "; prazo máximo: " + _ddmmaaaa(a.prazoMaximo) : "") + ").";
     if (a.modo === "somente-leitura")
       return (a.motivo === "licenca-vencida" || a.motivo === "licenca-sem-prazo" ? "Sua licença venceu." : "Seu período de teste terminou.")
         + " Você pode consultar os registros e exportar o backup. Para voltar a criar, editar e apagar, adquira uma licença.";
@@ -3575,21 +3647,70 @@ Object.assign(licenca, {
     try {
       const v = await getDoc(doc(db, "usuarios_empresa", uid));
       if (v.exists() && v.data().empresaId) {
-        const e = await getDoc(doc(db, "empresas", v.data().empresaId));
-        a = { ...licenca.acesso(e.exists() ? e.data() : {}, undefined, _nomeAppChamador), empresaId: v.data().empresaId };
-        try { localStorage.setItem(_chaveAcessoCache(uid), JSON.stringify({ modo: a.modo, tipo: a.tipo, podeGravar: a.podeGravar, dias: a.dias, fimMs: a.fim ? a.fim.getTime() : null, motivo: a.motivo, empresaId: a.empresaId })); } catch (x) { /* ok */ }
+        const empId = v.data().empresaId;
+        const e = await getDoc(doc(db, "empresas", empId));
+        const dadosEmp = e.exists() ? e.data() : {};
+        // v6.9: dias de uso do teste (coleção empresas_uso). Se faltar ou for recusada, vale o cálculo por dias corridos.
+        let uso = null;
+        try { uso = await licenca.lerUso(db, empId); } catch (x) { uso = null; }
+        let dados = uso ? { ...dadosEmp, diasUsados: uso.diasUsados, ultimoUso: uso.ultimoUso } : dadosEmp;
+        a = licenca.acesso(dados, undefined, _nomeAppChamador);
+        if (a.tipo === "teste" && a.modo === "teste" && !a.motivo) {
+          try {
+            const novo = await licenca.registrarUso(db, empId, dadosEmp);
+            dados = { ...dadosEmp, diasUsados: novo.diasUsados, ultimoUso: novo.ultimoUso };
+            a = licenca.acesso(dados, undefined, _nomeAppChamador);
+          } catch (x) { /* offline ou regras antigas: segue com o cálculo acima */ }
+        }
+        a = { ...a, empresaId: empId };
+        try { localStorage.setItem(_chaveAcessoCache(uid), JSON.stringify({ modo: a.modo, tipo: a.tipo, podeGravar: a.podeGravar, dias: a.dias, fimMs: a.fim ? a.fim.getTime() : null, prazoMs: a.prazoMaximo ? a.prazoMaximo.getTime() : null, diasUsados: a.diasUsados != null ? a.diasUsados : null, motivo: a.motivo, empresaId: a.empresaId })); } catch (x) { /* ok */ }
       } else if (v.exists() === false) {
         a = { tipo: "teste", modo: "ativa", podeGravar: true, dias: null, fim: null, motivo: "sem-empresa", empresaId: null };
       }
     } catch (err) {
       try {
         const c = JSON.parse(localStorage.getItem(_chaveAcessoCache(uid)) || "null");
-        if (c) a = { tipo: c.tipo, modo: c.modo, podeGravar: !!c.podeGravar, dias: c.dias, fim: c.fimMs ? new Date(c.fimMs) : null, motivo: c.motivo, empresaId: c.empresaId };
+        if (c) a = { tipo: c.tipo, modo: c.modo, podeGravar: !!c.podeGravar, dias: c.dias, fim: c.fimMs ? new Date(c.fimMs) : null, prazoMaximo: c.prazoMs ? new Date(c.prazoMs) : null, diasUsados: c.diasUsados, motivo: c.motivo, empresaId: c.empresaId };
       } catch (x) { /* ok */ }
     }
     if (!a) a = { tipo: "teste", modo: "ativa", podeGravar: true, dias: null, fim: null, motivo: "sem-leitura", empresaId: null };
     _acessoAtual = a;
     return a;
+  },
+
+  /**
+   * v6.9: lê o contador de dias de uso do teste (empresas_uso/{empresaId}).
+   * @returns {Promise<{diasUsados:number, ultimoUso:(Date|null)}|null>} null se ainda não existe
+   */
+  async lerUso(db, empresaId) {
+    const s = await getDoc(doc(db, "empresas_uso", empresaId));
+    if (!s.exists()) return null;
+    const u = s.data();
+    return { diasUsados: Number(u.diasUsados) || 0, ultimoUso: _paraData(u.ultimoUso) };
+  },
+
+  /**
+   * v6.9: registra o dia de hoje (horário de Brasília) no contador do teste, no máximo uma vez por dia.
+   * Chamado sozinho por carregar(). Na primeira vez, empresas antigas começam contando os dias corridos
+   * já passados desde o testeInicio (as regras do Firestore só aceitam esse valor).
+   * @param {object} dadosEmpresa - documento da empresa (para o testeInicio)
+   * @returns {Promise<{diasUsados:number, ultimoUso:Date}>}
+   */
+  async registrarUso(db, empresaId, dadosEmpresa) {
+    const ref = doc(db, "empresas_uso", empresaId);
+    const s = await getDoc(ref);
+    const diaHoje = _diaBR(new Date());
+    const u = s.exists() ? s.data() : null;
+    const ult = u ? _paraData(u.ultimoUso) : null;
+    if (u && ult && _diaBR(ult) >= diaHoje) return { diasUsados: Number(u.diasUsados) || 0, ultimoUso: ult };
+    let novo;
+    if (u && typeof u.diasUsados === "number") novo = u.diasUsados + 1;
+    else {
+      const ini = _paraData(dadosEmpresa && dadosEmpresa.testeInicio);
+      novo = ini ? Math.max(1, diaHoje - _diaBR(ini) + 1) : 1;
+    }
+    await setDoc(ref, { diasUsados: novo, ultimoUso: serverTimestamp() });
+    return { diasUsados: novo, ultimoUso: new Date() };
   },
 
   /**
@@ -3674,12 +3795,12 @@ Object.assign(licenca, {
   },
 
   /**
-   * Para app SEM login e sem banco: conta os 15 dias a partir da primeira
-   * abertura NESTE aparelho (limpar os dados do navegador reinicia a contagem;
-   * só app com banco trava de verdade). Se o aparelho tem licença ativada
-   * (ativarLocal), vale a licença.
+   * Para app SEM login e sem banco: conta os dias de uso do teste NESTE aparelho (v6.9: 15 dias de uso, teto
+   * de 45 corridos; v7.0: `opcoes` { diasTeste, diasTeto } muda o prazo, ex.: o trialDias de configRemota). Limpar os dados do navegador reinicia a contagem, a menos que o cliente restaure um
+   * backup feito pelo app (o backup leva a marca `_fenixTeste`; ver backup.aplicarTeste). Só app com banco
+   * trava de verdade. Se o aparelho tem licença ativada (ativarLocal), vale a licença.
    */
-  acessoLocal(nomeApp, agora) {
+  acessoLocal(nomeApp, agora, opcoes) {
     const hoje = agora || new Date();
     let lic = null;
     try { lic = JSON.parse(localStorage.getItem(_chaveLicencaLocal(nomeApp)) || "null"); } catch (e) { lic = null; }
@@ -3687,10 +3808,34 @@ Object.assign(licenca, {
       const a = licenca.acesso({ licenca: lic.licenca, licencaAte: lic.licencaAte }, hoje);
       if (a.modo === "ativa") return a;
     }
-    let ini = null;
-    try { ini = localStorage.getItem(_chaveAcessoLocal(nomeApp)); } catch (e) { ini = null; }
-    if (!ini) { ini = hoje.toISOString(); try { localStorage.setItem(_chaveAcessoLocal(nomeApp), ini); } catch (e) { /* ok */ } }
-    return licenca.acesso({ licenca: "teste", testeInicio: ini }, hoje);
+    const uso = licenca._usoLocal(nomeApp, hoje, true);
+    return licenca.acesso({ licenca: "teste", testeInicio: uso.inicio, diasUsados: uso.diasUsados, ultimoUso: _inicioDiaBR(uso.ultimoDia) }, hoje, undefined, opcoes);
+  },
+
+  /**
+   * Interno (v6.9): lê, migra e (se `registrar`) conta o dia de hoje no contador local do teste.
+   * @returns {{inicio:string, diasUsados:number, ultimoDia:number}} início em ISO, dias usados e número do último dia contado
+   */
+  _usoLocal(nomeApp, agora, registrar) {
+    const hoje = agora || new Date();
+    const diaHoje = _diaBR(hoje);
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(_chaveUsoLocal(nomeApp)) || "null"); } catch (e) { o = null; }
+    const ok = o && typeof o.inicio === "string" && !isNaN(new Date(o.inicio).getTime()) && Number.isFinite(o.diasUsados) && Number.isFinite(o.ultimoDia);
+    if (!ok) {
+      let iniAntigo = null;
+      try { iniAntigo = localStorage.getItem(_chaveAcessoLocal(nomeApp)); } catch (e) { iniAntigo = null; }
+      const dIni = iniAntigo ? new Date(iniAntigo) : null;
+      if (dIni && !isNaN(dIni.getTime())) {
+        // migração da regra antiga (dias corridos): os dias já passados contam como usados
+        o = { inicio: dIni.toISOString(), diasUsados: Math.max(0, diaHoje - _diaBR(dIni)), ultimoDia: diaHoje - 1 };
+      } else {
+        o = { inicio: hoje.toISOString(), diasUsados: 0, ultimoDia: diaHoje - 1 };
+      }
+    }
+    if (registrar && o.ultimoDia < diaHoje) { o.diasUsados += 1; o.ultimoDia = diaHoje; }
+    if (registrar) { try { localStorage.setItem(_chaveUsoLocal(nomeApp), JSON.stringify(o)); } catch (e) { /* ok */ } }
+    return o;
   },
 
   /**
@@ -3823,22 +3968,47 @@ const admin = {
         const h = await licenca.hashEmail(dono);
         if (tipo === "teste") await deleteDoc(doc(db, "licencas", h));
         else await setDoc(doc(db, "licencas", h), { licenca: tipo, licencaAte: tipo === "tempo" ? ate : (ate || null), atualizadoEm: serverTimestamp() });
+        // v7.0: nuvem exclusiva de assinantes (regra 88): licença definitiva concede, voltar a teste revoga; "tempo" não muda nada.
+        try {
+          if (tipo === "definitiva") await admin.assinantes.conceder(db, dono, { por, nome: snap.data().nome });
+          else if (tipo === "teste") await admin.assinantes.revogar(db, dono);
+        } catch (e) { /* a licença já foi gravada; o administrador ajusta assinantes_nuvem à mão */ }
       }
       return true;
     },
-    /** Soma `dias` ao teste (a partir do fim atual ou de hoje, o que for maior). */
+    /**
+     * Soma `dias` DE USO ao teste (v6.9): devolve `dias` dias ao contador (mínimo: hoje conta) e, se preciso,
+     * adianta o testeInicio para que o teto de 45 dias corridos não corte os dias somados.
+     */
     async prorrogarTeste(db, empresaId, dias) {
+      const n = Math.floor(Number(dias));
+      if (!(n > 0)) throw new Error("Informe quantos dias somar (número inteiro maior que zero).");
       const ref = doc(db, "empresas", empresaId);
       const snap = await getDoc(ref);
       if (!snap.exists()) throw new Error("Empresa não encontrada.");
-      const a = licenca.acesso(snap.data());
+      const emp = snap.data();
+      let uso = null;
+      try { uso = await licenca.lerUso(db, empresaId); } catch (x) { uso = null; }
+      const a = licenca.acesso(uso ? { ...emp, diasUsados: uso.diasUsados, ultimoUso: uso.ultimoUso } : emp);
       if (a.tipo !== "teste") throw new Error("Esta empresa não está em teste.");
-      const base = a.fim && a.fim.getTime() > Date.now() ? a.fim.getTime() : Date.now();
-      const novoFim = base + Number(dias) * _MS_DIA;
-      return updateDoc(ref, { testeInicio: new Date(novoFim - _DIAS_TESTE * _MS_DIA) }).then(() => true);
+      const ini = _paraData(emp.testeInicio);
+      if (!ini) throw new Error("Esta empresa ainda não tem o início do teste carimbado.");
+      const diaHoje = _diaBR(new Date());
+      const usadosAgora = a.encerradoPor === "dias-de-uso" ? _DIAS_TESTE + 1 : (a.diasUsados != null ? a.diasUsados : 1);
+      const novoUsados = Math.max(1, usadosAgora - n); // hoje conta como usado
+      const restantes = _DIAS_TESTE - novoUsados + 1;
+      const diaIniMin = diaHoje + restantes - _DIAS_TETO_TESTE;
+      const novoDiaIni = Math.min(diaHoje, Math.max(_diaBR(ini) + n, diaIniMin));
+      await updateDoc(ref, { testeInicio: _meioDiaBR(novoDiaIni) });
+      await setDoc(doc(db, "empresas_uso", empresaId), { diasUsados: novoUsados, ultimoUso: serverTimestamp() });
+      return true;
     },
-    /** Recomeça os 15 dias a partir de agora. */
-    reiniciarTeste(db, empresaId) { return updateDoc(doc(db, "empresas", empresaId), { testeInicio: serverTimestamp() }).then(() => true); },
+    /** Recomeça o teste: novo primeiro acesso (agora) e contador de dias de uso zerado. */
+    async reiniciarTeste(db, empresaId) {
+      await updateDoc(doc(db, "empresas", empresaId), { testeInicio: serverTimestamp() });
+      await setDoc(doc(db, "empresas_uso", empresaId), { diasUsados: 0, ultimoUso: null });
+      return true;
+    },
     /**
      * Carimba testeInicio (agora) nas empresas que ainda não têm e não são licenciadas.
      * Rode UMA VEZ logo depois de publicar as regras da v4.9: é o "15 dias a partir da publicação".
@@ -4246,8 +4416,8 @@ const indicacoes = {
 
 // Prêmio na licença: um prêmio válido (empresas/{id}.premios.{app} = data de término) libera a gravação NAQUELE app.
 const _licencaAcessoBase = licenca.acesso;
-licenca.acesso = function (dados, agora, app) {
-  const a = _licencaAcessoBase.call(licenca, dados, agora);
+licenca.acesso = function (dados, agora, app, opcoes) {
+  const a = _licencaAcessoBase.call(licenca, dados, agora, app, opcoes);
   if (a.modo !== "somente-leitura" || !app || !dados || typeof dados !== "object") return a;
   const pr = dados.premios && typeof dados.premios === "object" ? dados.premios[app] : null;
   const fim = _paraData(pr);
@@ -4351,11 +4521,13 @@ const armazenamento = {
     return modo;
   },
 
-  /** Abre a pergunta. opcoes: { nomeApp, temNuvem (padrão true), atual, obrigatoria }. Devolve "local", "nuvem" ou null (cancelou). */
+  /** Abre a pergunta. opcoes: { nomeApp, temNuvem (padrão true), motivoSemNuvem ("assinantes", v7.0), atual, obrigatoria }. Devolve "local", "nuvem" ou null (cancelou). */
   perguntar(o) {
     o = o || {};
     if (typeof document === "undefined") return Promise.resolve(null);
     const temNuvem = o.temNuvem !== false;
+    // v7.0: motivoSemNuvem "assinantes" = a nuvem existe, mas só para quem assina (licença definitiva)
+    const motivoSem = o.motivoSemNuvem === "assinantes" ? "A nuvem é exclusiva de quem assina (licença definitiva)." : "Este app ainda não guarda dados na nuvem.";
     let escolha = o.atual === "nuvem" && temNuvem ? "nuvem" : "local";
     return new Promise((resolve) => {
       _fxCompJanela((caixa, fechar) => {
@@ -4364,7 +4536,7 @@ const armazenamento = {
           "<p>Escolha como o " + _esc(o.nomeApp || "aplicativo") + " vai guardar o que você registrar. Você pode mudar depois em Ajuda ou Configurações.</p>" +
           '<div class="fx-comp-lista" role="radiogroup" aria-label="Onde guardar os dados">' +
           '<button type="button" role="radio" data-fx-op="local"><span><b>Só neste aparelho</b> (padrão)<br><small>Os dados não saem daqui.</small></span></button>' +
-          '<button type="button" role="radio" data-fx-op="nuvem"' + (temNuvem ? "" : " disabled") + '><span><b>Na nuvem da Fênix</b><br><small>' + (temNuvem ? "Seus dados acompanham a sua conta, em vários aparelhos." : "Este app ainda não guarda dados na nuvem.") + "</small></span></button></div>" +
+          '<button type="button" role="radio" data-fx-op="nuvem"' + (temNuvem ? "" : " disabled") + '><span><b>Na nuvem da Fênix</b><br><small>' + (temNuvem ? "Seus dados acompanham a sua conta, em vários aparelhos." : motivoSem) + "</small></span></button></div>" +
           '<p class="fx-comp-aviso" role="status" aria-live="polite"></p>' +
           '<div class="fx-comp-lista"><button type="button" class="fx-comp-zap" data-fx-ok>Confirmar</button>' + (o.obrigatoria ? "" : '<button type="button" data-fx-cancelar>Cancelar</button>') + "</div>";
         const av = caixa.querySelector(".fx-comp-aviso");
@@ -4396,7 +4568,7 @@ const armazenamento = {
     desenhar();
     caixa.querySelector("[data-fx-mudar]").addEventListener("click", async () => {
       const antigo = armazenamento.modo(o.app);
-      const novo = await armazenamento.perguntar({ nomeApp: o.nomeApp, temNuvem: o.temNuvem, atual: antigo });
+      const novo = await armazenamento.perguntar({ nomeApp: o.nomeApp, temNuvem: o.temNuvem, motivoSemNuvem: o.motivoSemNuvem, atual: antigo });
       if (!novo || novo === antigo) return;
       try {
         if (typeof o.aoMudar === "function") await o.aoMudar(novo, antigo);
@@ -4420,7 +4592,7 @@ const armazenamento = {
     if (o.container) { try { cfg = armazenamento.montarConfig(o.container, { ...o, app }); } catch (e) { /* ok */ } }
     if (!armazenamento.escolheu(app) && typeof document !== "undefined") {
       const antigo = armazenamento.modo(app);
-      const r = await armazenamento.perguntar({ nomeApp: o.nomeApp, temNuvem: o.temNuvem, atual: o.modoAtual === "nuvem" ? "nuvem" : undefined, obrigatoria: true });
+      const r = await armazenamento.perguntar({ nomeApp: o.nomeApp, temNuvem: o.temNuvem, motivoSemNuvem: o.motivoSemNuvem, atual: o.modoAtual === "nuvem" ? "nuvem" : undefined, obrigatoria: true });
       const novo = r || "local";
       try { if (novo !== antigo && typeof o.aoMudar === "function") await o.aoMudar(novo, antigo); } catch (e) { /* o app mostra o erro */ }
       armazenamento.definir(app, novo);
@@ -4897,6 +5069,883 @@ licenca.confirmarAposGoogle = async function (db, modAuth, usuario, app, opcoes)
 // EXPORTAÇÃO
 // ============================================================================
 
+// ============================================================================
+// v6.8 — FICHA DE FUNÇÕES, CONSULTAS POR API E ENDEREÇO PADRÃO (só acréscimos)
+// ============================================================================
+/**
+ * FenixCore.funcoes  — catálogo da Ficha (letras A a S) e leitura/gravação do marcador no <head>:
+ *   <meta name="fenix-livro" content="7.0">
+ *   <meta name="fenix-ficha" content="B,C,E">         (letras MARCADAS)
+ *   <meta name="fenix-ficha-off" content="A,D,F,...">  (letras RECUSADAS: perguntadas e não marcadas)
+ * Letra que não está em nenhuma das duas listas = "não perguntada" (app anterior à v6.8 ou catálogo novo).
+ *   funcoes.CATALOGO                      -> lista { letra, nome, regras, pergunta }
+ *   funcoes.ler(doc?)                     -> { livro, marcadas, recusadas, naoPerguntadas, temSelo }
+ *   funcoes.situacao(doc?)                -> [{ letra, nome, regras, pergunta, estado: "marcada"|"recusada"|"nao-perguntada" }]
+ *   funcoes.diferenca(doc, novasMarcadas) -> { incluir: [...], excluir: [...] } em relação ao marcador atual
+ *   funcoes.metaTags(marcadas, livro?)    -> texto das três tags para colar no <head>
+ *   funcoes.texto(doc?)                   -> resumo em linhas para mostrar ao Cristiano ou na tela Sobre
+ */
+const funcoes = {
+  VERSAO_CATALOGO: 1,
+  CATALOGO: Object.freeze([
+    { letra: "A", nome: "Banco de dados Firebase (Firestore) ativo", regras: "4, 46, 66", pergunta: "O app guarda dados na nuvem (Firestore)?" },
+    { letra: "B", nome: "Acesso com login", regras: "23 a 31, 67", pergunta: "O app tem login (e-mail e senha)?" },
+    { letra: "C", nome: "Cadastro de pessoas PF/PJ", regras: "33 a 38, 41, 42", pergunta: "O app cadastra pessoas físicas e jurídicas? Pede CPF? Pede CNPJ?" },
+    { letra: "D", nome: "Ficha de produto/equipamento", regras: "43, 42", pergunta: "O app cadastra produtos ou equipamentos (marca, modelo e série)?" },
+    { letra: "E", nome: "Backup dos dados no aparelho", regras: "44", pergunta: "O app guarda dados no aparelho e precisa de backup?" },
+    { letra: "F", nome: "Documentos em PDF", regras: "45", pergunta: "O app gera recibos, orçamentos ou relatórios em PDF?" },
+    { letra: "G", nome: "Dashboard com indicadores", regras: "54", pergunta: "O app tem dashboard com indicadores?" },
+    { letra: "H", nome: "Login com Google e licença definitiva", regras: "56, 58", pergunta: "Oferece Entrar com Google (só com a licença definitiva)?" },
+    { letra: "I", nome: "Sincronização entre aparelhos", regras: "57", pergunta: "Trabalha em tempo real em mais de um aparelho?" },
+    { letra: "J", nome: "Tema escuro opcional", regras: "60", pergunta: "Oferece tema escuro opcional?" },
+    { letra: "K", nome: "Endereço padrão com consulta de CEP", regras: "85", pergunta: "O app pede endereço? (CEP, código IBGE, logradouro, endereço, nº, complemento, referência, bairro, cidade, UF)" },
+    { letra: "L", nome: "Campo de ISBN (livros)", regras: "84", pergunta: "O app pede ISBN de livros (consulta automática de título, autores, editora...)?" },
+    { letra: "M", nome: "Código de barras (GTIN/EAN)", regras: "84", pergunta: "O app pede código de barras de produto (consulta automática de nome, marca, fotos...)?" },
+    { letra: "N", nome: "Veículos (tabela FIPE)", regras: "84", pergunta: "O app trabalha com veículos (marca, modelo, ano e preço de referência FIPE)?" },
+    { letra: "O", nome: "Dados territoriais e classificações fiscais", regras: "84", pergunta: "O app usa estados, municípios, código IBGE, NCM, CNAE, banco ou DDD?" },
+    { letra: "P", nome: "Aplicativo de estudo ou treino", regras: "79", pergunta: "É um app de estudo, treino ou preparação?" },
+    { letra: "Q", nome: "Salas online", regras: "80", pergunta: "Abre salas de jogo, estudo em grupo ou simulado para vários usuários?" },
+    { letra: "R", nome: "Agendamento com página pública e cliente final", regras: "81", pergunta: "Oferece agenda com página pública e cliente final?" },
+    { letra: "S", nome: "Dados dos clientes pelos meios do cliente", regras: "82", pergunta: "Os dados dos clientes ficam pelos meios do cliente, e não no core?" }
+  ]),
+  _letras(doc, nome) {
+    try {
+      const d = doc || (typeof document !== "undefined" ? document : null);
+      const m = d && d.querySelector ? d.querySelector('meta[name="' + nome + '"]') : null;
+      const v = m ? String(m.getAttribute("content") || "") : null;
+      if (v === null) return null;
+      return v.split(",").map(x => x.trim().toUpperCase()).filter(x => funcoes.CATALOGO.some(c => c.letra === x));
+    } catch (e) { return null; }
+  },
+  ler(doc) {
+    const d = doc || (typeof document !== "undefined" ? document : null);
+    let livro = null;
+    try { const m = d.querySelector('meta[name="fenix-livro"]'); livro = m ? m.getAttribute("content") : null; } catch (e) {}
+    const on = funcoes._letras(d, "fenix-ficha"), off = funcoes._letras(d, "fenix-ficha-off");
+    const marcadas = on || [], recusadas = off || [];
+    const todas = funcoes.CATALOGO.map(c => c.letra);
+    return { livro, marcadas, recusadas, naoPerguntadas: todas.filter(l => !marcadas.includes(l) && !recusadas.includes(l)), temSelo: !!livro };
+  },
+  situacao(doc) {
+    const r = funcoes.ler(doc);
+    return funcoes.CATALOGO.map(c => ({ ...c, estado: r.marcadas.includes(c.letra) ? "marcada" : r.recusadas.includes(c.letra) ? "recusada" : "nao-perguntada" }));
+  },
+  diferenca(doc, novasMarcadas) {
+    const r = funcoes.ler(doc), novas = (novasMarcadas || []).map(x => String(x).toUpperCase());
+    return { incluir: novas.filter(l => !r.marcadas.includes(l)), excluir: r.marcadas.filter(l => !novas.includes(l)) };
+  },
+  metaTags(marcadas, livro) {
+    const on = funcoes.CATALOGO.map(c => c.letra).filter(l => (marcadas || []).map(x => String(x).toUpperCase()).includes(l));
+    const off = funcoes.CATALOGO.map(c => c.letra).filter(l => !on.includes(l));
+    return '<meta name="fenix-livro" content="' + (livro || _CORE_VERSAO) + '">\n<meta name="fenix-ficha" content="' + on.join(",") + '">\n<meta name="fenix-ficha-off" content="' + off.join(",") + '">';
+  },
+  texto(doc) {
+    const s = funcoes.situacao(doc);
+    const lin = (est, rot) => { const l = s.filter(x => x.estado === est); return l.length ? rot + ": " + l.map(x => x.letra + " (" + x.nome + ")").join("; ") : ""; };
+    return [lin("marcada", "Marcadas"), lin("recusada", "Não marcadas"), lin("nao-perguntada", "Ainda não perguntadas")].filter(Boolean).join("\n");
+  }
+};
+
+/**
+ * FenixCore.endereco — endereço padrão da Fênix (regra 85). Campos (data-end="..."):
+ *   cep, ibge, logradouro (TIPO: R., Av., Pç.), endereco (NOME da via: Sergipe), numero,
+ *   complemento, referencia, bairro, cidade, uf, observacao.
+ * Dados (objeto): { cep, codigoIBGE, tipoLogradouro, nomeLogradouro, numero, complemento, referencia, bairro, cidade, uf, observacao }.
+ *   endereco.html(prefixo?)                 -> markup do bloco completo, na ordem da regra 85
+ *   endereco.ligar(raiz?, opcoes?)          -> liga o CEP: ao sair do campo (Enter, Tab, clique fora) busca e preenche;
+ *                                              tudo continua editável. Devolve { preencher, ler, validar, limpar }
+ *   endereco.abreviarTipo("Rua")            -> "R."      endereco.separarLogradouro("Rua Sergipe") -> { tipo: "R.", tipoExtenso: "Rua", nome: "Sergipe" }
+ *   endereco.montarLogradouro("R.", "Sergipe") -> "R. Sergipe"   endereco.abreviarComplemento("Apartamento 12") -> "Apto 12"
+ *   endereco.abreviarTitulos("Avenida Doutor Silva") -> "Avenida Dr. Silva"
+ * A abreviação segue a prática dos Correios (R., Av., Pç., Rod. ...); não há norma ABNT específica que eu tenha podido confirmar.
+ */
+const _TIPOS_LOGR = [["Alameda", "Al."], ["Avenida", "Av."], ["Beco", "Bc."], ["Caminho", "Cam."], ["Conjunto", "Conj."], ["Estrada", "Estr."], ["Largo", "Lg."], ["Loteamento", "Lot."], ["Parque", "Pq."], ["Passagem", "Pass."], ["Praça", "Pç."], ["Quadra", "Q."], ["Rodovia", "Rod."], ["Rua", "R."], ["Travessa", "Trav."], ["Viela", "Vl."], ["Via", "V."]];
+const _TITULOS_LOGR = [["Doutor", "Dr."], ["Doutora", "Dra."], ["Professor", "Prof."], ["Professora", "Profa."], ["Engenheiro", "Eng."], ["Coronel", "Cel."], ["General", "Gen."], ["Governador", "Gov."], ["Presidente", "Pres."], ["Senador", "Sen."], ["Deputado", "Dep."], ["Capitão", "Cap."], ["Major", "Maj."], ["Tenente", "Ten."], ["Marechal", "Mal."], ["Almirante", "Alm."], ["Monsenhor", "Mons."], ["Padre", "Pe."], ["Vereador", "Ver."], ["Prefeito", "Pref."]];
+const _COMPL_ABREV = [["Apartamento", "Apto"], ["Bloco", "Bl."], ["Sala", "Sl."], ["Loja", "Lj."], ["Andar", "And."], ["Conjunto", "Conj."], ["Quadra", "Q."], ["Lote", "Lt."]];
+const _semAc = s => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+function _trocarPalavras(txt, tabela) {
+  const mapa = {}; tabela.forEach(([a, b]) => { mapa[_semAc(a)] = b; });
+  return String(txt == null ? "" : txt).replace(/[A-Za-zÀ-ÿ]+/g, w => mapa[_semAc(w)] || w);
+}
+const endereco = {
+  TIPOS: Object.freeze(_TIPOS_LOGR.map(x => x.slice())),
+  CAMPOS: Object.freeze(["cep", "ibge", "logradouro", "endereco", "numero", "complemento", "referencia", "bairro", "cidade", "uf", "observacao"]),
+  abreviarTipo(t) {
+    const k = _semAc(t).replace(/\./g, "").trim();
+    for (const [ext, ab] of _TIPOS_LOGR) if (_semAc(ext) === k || _semAc(ab).replace(/\./g, "") === k) return ab;
+    return "";
+  },
+  separarLogradouro(txt) {
+    const s = String(txt == null ? "" : txt).trim().replace(/\s+/g, " ");
+    const m = /^([A-Za-zÀ-ÿ]+\.?)(?:\s+(.*))?$/.exec(s);
+    if (m) {
+      const ab = endereco.abreviarTipo(m[1]);
+      if (ab) { const ext = (_TIPOS_LOGR.find(x => x[1] === ab) || [""])[0]; return { tipo: ab, tipoExtenso: ext, nome: (m[2] || "").trim() }; }
+    }
+    return { tipo: "", tipoExtenso: "", nome: s };
+  },
+  montarLogradouro(tipo, nome) { return [String(tipo || "").trim(), String(nome || "").trim()].filter(Boolean).join(" "); },
+  abreviarComplemento(txt) { return _trocarPalavras(txt, _COMPL_ABREV); },
+  abreviarTitulos(txt) { return _trocarPalavras(txt, _TITULOS_LOGR); },
+  html(prefixo) {
+    const p = prefixo || "end";
+    const c = (campo, rot, extra) => '<div class="fx-campo"><label for="' + p + "-" + campo + '">' + rot + '</label><input id="' + p + "-" + campo + '" data-end="' + campo + '" ' + (extra || "") + "></div>";
+    return '<fieldset class="fx-endereco"><legend>Endereço</legend>' +
+      c("cep", "CEP", 'data-mask="cep" data-consulta="cep" inputmode="numeric" autocomplete="postal-code"') +
+      c("ibge", "Código IBGE", 'inputmode="numeric" maxlength="7"') +
+      c("logradouro", "Logradouro (tipo)", 'placeholder="R., Av., Pç., Rod." maxlength="8"') +
+      c("endereco", "Endereço", 'autocomplete="address-line1"') +
+      c("numero", "Nº", 'maxlength="10"') +
+      c("complemento", "Complemento", 'autocomplete="address-line2"') +
+      c("referencia", "Ponto de referência", "") +
+      c("bairro", "Bairro", "") +
+      c("cidade", "Cidade", "") +
+      c("uf", "UF", 'data-mask="uf" maxlength="2"') +
+      c("observacao", "Observação", "") + "</fieldset>";
+  },
+  ligar(raiz, opcoes) { return _ligarEndereco(raiz || (typeof document !== "undefined" ? document : null), opcoes || {}); }
+};
+
+/**
+ * FenixCore.consultas — consultas automáticas por API aberta (regra 84). Nada usa o Firestore.
+ * Cada função devolve um objeto padronizado com `fontes` (de onde veio cada campo) e `falhas`
+ * (APIs que não responderam), ou null se nenhuma fonte achou. A primária preenche e as
+ * secundárias completam SÓ o que ficou vazio. Há cache de 24 h no aparelho (localStorage) e
+ * tempo limite de 8 s por chamada.
+ *   consultas.cnpj(cnpj)      BrasilAPI -> CNPJ.ws -> (endereço) CEP
+ *   consultas.cep(cep)        ViaCEP -> BrasilAPI v2 -> (código IBGE) API do IBGE
+ *   consultas.isbn(isbn)      BrasilAPI -> Google Books -> Open Library
+ *   consultas.gtin(codigo)    Open Food Facts -> Open Products Facts -> Open Beauty Facts
+ *   consultas.fipe.marcas(tipo) / modelos(tipo, marca) / preco(codigoFipe)   (BrasilAPI; tipo: carros|motos|caminhoes)
+ *   consultas.ibge.estados() / municipios(uf) / regioes() / paises() / codigoMunicipio(cidade, uf)
+ *   consultas.ncm(codigo) / banco(codigo) / ddd(ddd) / cnae(codigo)
+ *   consultas.ligar(raiz?, opcoes?)   liga campos do HTML (data-consulta="cnpj|cep|isbn|gtin") aos alvos (data-cnpj="..." etc.)
+ * CPF não tem consulta pública: só validação (mascaras.validar("cpf", ...)). Não há consulta de placa.
+ * GS1 Brasil exige contrato e não está ligada; CFOP, CEST e NBS não têm API aberta conhecida (só validação de formato).
+ */
+const _CONS_TTL = 24 * 3600 * 1000;
+function _consCache(chave, valor) {
+  try {
+    const k = "fx_cons_" + chave;
+    if (valor === undefined) { const r = localStorage.getItem(k); if (!r) return null; const o = JSON.parse(r); return Date.now() - o.t < _CONS_TTL ? o.v : null; }
+    localStorage.setItem(k, JSON.stringify({ t: Date.now(), v: valor }));
+  } catch (e) { /* sem cache: segue */ }
+  return null;
+}
+async function _consGet(url, falhas, nome) {
+  const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const to = ctl ? setTimeout(() => ctl.abort(), 8000) : null;
+  try {
+    const r = await fetch(url, ctl ? { signal: ctl.signal } : undefined);
+    if (r.status === 404) return null;
+    if (!r.ok) { if (falhas) falhas.push(nome); return null; }
+    return await r.json();
+  } catch (e) { if (falhas) falhas.push(nome); return null; }
+  finally { if (to) clearTimeout(to); }
+}
+const _vazio = v => v == null || v === "" || (Array.isArray(v) && v.length === 0);
+function _completar(dest, orig, fonte, fontes, pref) {
+  for (const k of Object.keys(orig)) if (_vazio(dest[k]) && !_vazio(orig[k])) { dest[k] = orig[k]; fontes[(pref || "") + k] = fonte; }
+}
+const _txt = v => (v == null ? "" : String(v).trim());
+async function _cacheado(chave, fn) {
+  const c = _consCache(chave); if (c) return c;
+  const r = await fn(); if (r) _consCache(chave, r); return r;
+}
+const _consIbge = {
+  async estados() { return _cacheado("ibge_uf", async () => { const j = await _consGet("https://servicodados.ibge.gov.br/api/v1/localidades/estados?orderBy=nome"); return j ? j.map(e => ({ id: e.id, sigla: e.sigla, nome: e.nome, regiao: e.regiao && e.regiao.nome })) : null; }); },
+  async municipios(uf) { const u = _txt(uf).toUpperCase(); if (!/^[A-Z]{2}$/.test(u)) throw new Error("UF inválida: " + uf); return _cacheado("ibge_mun_" + u, async () => { const j = await _consGet("https://servicodados.ibge.gov.br/api/v1/localidades/estados/" + u + "/municipios"); return j ? j.map(m => ({ id: m.id, nome: m.nome })) : null; }); },
+  async regioes() { return _cacheado("ibge_reg", async () => { const j = await _consGet("https://servicodados.ibge.gov.br/api/v1/localidades/regioes"); return j ? j.map(r => ({ id: r.id, sigla: r.sigla, nome: r.nome })) : null; }); },
+  async paises() { return _cacheado("ibge_pais", async () => { const j = await _consGet("https://servicodados.ibge.gov.br/api/v1/localidades/paises"); return j ? j.map(p => ({ id: p.id && p.id["ISO-ALPHA-2"], nome: p.nome })) : null; }); },
+  async codigoMunicipio(cidade, uf) {
+    const lista = await _consIbge.municipios(uf); if (!lista) return null;
+    const k = _semAc(cidade).trim(); const m = lista.find(x => _semAc(x.nome) === k);
+    return m ? String(m.id) : null;
+  }
+};
+const consultas = {
+  ibge: _consIbge,
+  async cep(cep) {
+    const c = limparDocumento(cep);
+    if (c.length !== 8) throw new Error("CEP inválido: " + cep);
+    return _cacheado("cep_" + c, async () => {
+      const falhas = [], fontes = {}; const r = { cep: c, codigoIBGE: "", tipoLogradouro: "", nomeLogradouro: "", bairro: "", cidade: "", uf: "" };
+      let achou = false;
+      const v = await _consGet("https://viacep.com.br/ws/" + c + "/json/", falhas, "viacep");
+      if (v && !v.erro) {
+        achou = true; const sp = endereco.separarLogradouro(v.logradouro);
+        _completar(r, { codigoIBGE: _txt(v.ibge), tipoLogradouro: sp.tipo, nomeLogradouro: sp.nome, bairro: _txt(v.bairro), cidade: _txt(v.localidade), uf: _txt(v.uf).toUpperCase() }, "viacep", fontes);
+      }
+      if (_vazio(r.nomeLogradouro) || _vazio(r.cidade) || _vazio(r.uf) || (_vazio(r.bairro) && !achou)) {
+        const b = await _consGet("https://brasilapi.com.br/api/cep/v2/" + c, falhas, "brasilapi-cep");
+        if (b && !b.errors) { achou = true; const sp = endereco.separarLogradouro(b.street); _completar(r, { tipoLogradouro: sp.tipo, nomeLogradouro: sp.nome, bairro: _txt(b.neighborhood), cidade: _txt(b.city), uf: _txt(b.state).toUpperCase() }, "brasilapi-cep", fontes); }
+      }
+      if (!achou) return null;
+      if (_vazio(r.codigoIBGE) && r.cidade && r.uf) { const id = await _consIbge.codigoMunicipio(r.cidade, r.uf).catch(() => null); if (id) { r.codigoIBGE = id; fontes.codigoIBGE = "ibge"; } }
+      r.logradouroCompleto = endereco.montarLogradouro(r.tipoLogradouro, r.nomeLogradouro);
+      r.fontes = fontes; r.falhas = falhas; return r;
+    });
+  },
+  async cnpj(cnpj) {
+    const c = limparDocumento(cnpj);
+    if (!validarCNPJ(c)) throw new Error("CNPJ inválido: " + cnpj);
+    return _cacheado("cnpj_" + c, async () => {
+      const falhas = [], fontes = {};
+      const r = { cnpj: c, razaoSocial: "", nomeFantasia: "", situacaoCadastral: "", dataAbertura: "", naturezaJuridica: "", porte: "", capitalSocial: "", cnaePrincipal: "", cnaePrincipalCodigo: "", cnaesSecundarios: [], socios: [], telefone: "", email: "", endereco: { cep: "", codigoIBGE: "", tipoLogradouro: "", nomeLogradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "" } };
+      const so = x => (/^(r|rua|av|avenida|al|alameda|pc|praca|rod|rodovia|estr|estrada|trav|travessa)\.?$/.test(_semAc(x).trim()) ? "" : x);
+      let achou = false;
+      const a = await _consGet("https://brasilapi.com.br/api/cnpj/v1/" + c, falhas, "brasilapi");
+      if (a && a.razao_social) {
+        achou = true;
+        const sp = endereco.separarLogradouro(so(_txt(a.logradouro)) ? _txt(a.descricao_tipo_de_logradouro) + " " + _txt(a.logradouro) : "");
+        _completar(r, { razaoSocial: _txt(a.razao_social), nomeFantasia: _txt(a.nome_fantasia), situacaoCadastral: _txt(a.descricao_situacao_cadastral), dataAbertura: _txt(a.data_inicio_atividade), naturezaJuridica: _txt(a.natureza_juridica), porte: _txt(a.porte || a.descricao_porte), capitalSocial: a.capital_social == null ? "" : a.capital_social, cnaePrincipal: _txt(a.cnae_fiscal_descricao), cnaePrincipalCodigo: _txt(a.cnae_fiscal), cnaesSecundarios: (a.cnaes_secundarios || []).filter(x => x && x.codigo).map(x => ({ codigo: String(x.codigo), descricao: _txt(x.descricao) })), socios: (a.qsa || []).map(s => ({ nome: _txt(s.nome_socio), qualificacao: _txt(s.qualificacao_socio) })), telefone: _txt(a.ddd_telefone_1), email: _txt(a.email).toLowerCase() }, "brasilapi", fontes);
+        _completar(r.endereco, { cep: limparDocumento(a.cep), codigoIBGE: _txt(a.codigo_municipio_ibge), tipoLogradouro: sp.tipo || endereco.abreviarTipo(a.descricao_tipo_de_logradouro), nomeLogradouro: sp.nome || (so(_txt(a.logradouro)) ? _txt(a.logradouro) : ""), numero: _txt(a.numero), complemento: _txt(a.complemento), bairro: _txt(a.bairro), cidade: _txt(a.municipio), uf: _txt(a.uf).toUpperCase() }, "brasilapi", fontes, "endereco.");
+      }
+      const chaves = () => _vazio(r.razaoSocial) || _vazio(r.situacaoCadastral) || _vazio(r.cnaePrincipal) || _vazio(r.naturezaJuridica) || _vazio(r.endereco.nomeLogradouro) || _vazio(r.endereco.bairro) || _vazio(r.endereco.cidade) || _vazio(r.endereco.uf) || _vazio(r.endereco.cep);
+      if (!achou || chaves()) {
+        const w = await _consGet("https://publica.cnpj.ws/cnpj/" + c, falhas, "cnpjws");
+        if (w && w.razao_social) {
+          achou = true; const e = w.estabelecimento || {};
+          const sp = endereco.separarLogradouro(_txt(e.tipo_logradouro) + " " + _txt(e.logradouro));
+          _completar(r, { razaoSocial: _txt(w.razao_social), nomeFantasia: _txt(e.nome_fantasia), situacaoCadastral: _txt(e.situacao_cadastral), dataAbertura: _txt(e.data_inicio_atividade), naturezaJuridica: _txt(w.natureza_juridica && w.natureza_juridica.descricao), porte: _txt(w.porte && w.porte.descricao), capitalSocial: w.capital_social == null ? "" : w.capital_social, cnaePrincipal: _txt(e.atividade_principal && e.atividade_principal.descricao), cnaePrincipalCodigo: _txt(e.atividade_principal && (e.atividade_principal.subclasse || e.atividade_principal.id)), cnaesSecundarios: (e.atividades_secundarias || []).map(x => ({ codigo: _txt(x.subclasse || x.id), descricao: _txt(x.descricao) })), socios: (w.socios || []).map(s => ({ nome: _txt(s.nome), qualificacao: _txt(s.qualificacao_socio && s.qualificacao_socio.descricao) })), telefone: _txt(e.ddd1) + _txt(e.telefone1), email: _txt(e.email).toLowerCase() }, "cnpjws", fontes);
+          _completar(r.endereco, { cep: limparDocumento(e.cep), codigoIBGE: _txt(e.cidade && e.cidade.ibge_id), tipoLogradouro: sp.tipo, nomeLogradouro: sp.nome, numero: _txt(e.numero), complemento: _txt(e.complemento), bairro: _txt(e.bairro), cidade: _txt(e.cidade && e.cidade.nome), uf: _txt(e.estado && e.estado.sigla).toUpperCase() }, "cnpjws", fontes, "endereco.");
+        }
+      }
+      if (!achou) return null;
+      const en = r.endereco;
+      if (en.cep.length === 8 && (_vazio(en.nomeLogradouro) || _vazio(en.bairro) || _vazio(en.cidade) || _vazio(en.uf) || _vazio(en.codigoIBGE))) {
+        const x = await consultas.cep(en.cep).catch(() => null);
+        if (x) _completar(en, { codigoIBGE: x.codigoIBGE, tipoLogradouro: x.tipoLogradouro, nomeLogradouro: x.nomeLogradouro, bairro: x.bairro, cidade: x.cidade, uf: x.uf }, "cep:" + (x.fontes.nomeLogradouro || x.fontes.cidade || "cep"), fontes, "endereco.");
+      } else if (_vazio(en.codigoIBGE) && en.cidade && en.uf) {
+        const id = await _consIbge.codigoMunicipio(en.cidade, en.uf).catch(() => null); if (id) { en.codigoIBGE = id; fontes["endereco.codigoIBGE"] = "ibge"; }
+      }
+      if (!_vazio(en.tipoLogradouro) || !_vazio(en.nomeLogradouro)) en.logradouroCompleto = endereco.montarLogradouro(en.tipoLogradouro, en.nomeLogradouro);
+      r.fontes = fontes; r.falhas = falhas; return r;
+    });
+  },
+  async isbn(isbn) {
+    const raw = _alnum(isbn);
+    if (!mascaras.validar("isbn", raw)) throw new Error("ISBN inválido: " + isbn);
+    const i13 = raw.length === 13 ? raw : mascaras.isbn10para13(raw), i10 = raw.length === 10 ? raw : mascaras.isbn13para10(raw);
+    return _cacheado("isbn_" + (i13 || raw), async () => {
+      const falhas = [], fontes = {}; const r = { isbn13: i13 || "", isbn10: i10 || "", titulo: "", subtitulo: "", autores: [], editora: "", dataPublicacao: "", paginas: "", idioma: "", sinopse: "", categorias: [], capaUrl: "" };
+      let achou = false; const cod = i13 || raw;
+      const b = await _consGet("https://brasilapi.com.br/api/isbn/v1/" + cod, falhas, "brasilapi-isbn");
+      if (b && (b.title || b.isbn)) { achou = true; _completar(r, { titulo: _txt(b.title), subtitulo: _txt(b.subtitle), autores: (b.authors || []).map(_txt).filter(Boolean), editora: _txt(b.publisher), dataPublicacao: _txt(b.year), paginas: b.page_count || "", sinopse: _txt(b.synopsis), categorias: (b.subjects || []).map(_txt).filter(Boolean), capaUrl: _txt(b.cover_url) }, "brasilapi-isbn", fontes); }
+      const falta = () => _vazio(r.titulo) || _vazio(r.autores) || _vazio(r.editora) || _vazio(r.paginas) || _vazio(r.sinopse) || _vazio(r.capaUrl) || _vazio(r.idioma);
+      if (!achou || falta()) {
+        const g = await _consGet("https://www.googleapis.com/books/v1/volumes?q=isbn:" + cod, falhas, "google-books");
+        const v = g && g.items && g.items[0] && g.items[0].volumeInfo;
+        if (v) { achou = true; _completar(r, { titulo: _txt(v.title), subtitulo: _txt(v.subtitle), autores: (v.authors || []).map(_txt), editora: _txt(v.publisher), dataPublicacao: _txt(v.publishedDate), paginas: v.pageCount || "", idioma: _txt(v.language), sinopse: _txt(v.description), categorias: (v.categories || []).map(_txt), capaUrl: _txt(v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail)).replace(/^http:/, "https:") }, "google-books", fontes); }
+      }
+      if (!achou || falta()) {
+        const o = await _consGet("https://openlibrary.org/api/books?bibkeys=ISBN:" + cod + "&format=json&jscmd=data", falhas, "open-library");
+        const v = o && o["ISBN:" + cod];
+        if (v) { achou = true; _completar(r, { titulo: _txt(v.title), subtitulo: _txt(v.subtitle), autores: (v.authors || []).map(x => _txt(x.name)), editora: ((v.publishers || [])[0] || {}).name || "", dataPublicacao: _txt(v.publish_date), paginas: v.number_of_pages || "", categorias: (v.subjects || []).slice(0, 8).map(x => _txt(x.name)), capaUrl: _txt(v.cover && (v.cover.medium || v.cover.large || v.cover.small)) }, "open-library", fontes); }
+      }
+      if (!achou) return null;
+      r.fontes = fontes; r.falhas = falhas; return r;
+    });
+  },
+  async gtin(codigo) {
+    const d = limparDocumento(codigo);
+    if (!mascaras.validar("ean", d)) throw new Error("Código de barras inválido: " + codigo);
+    return _cacheado("gtin_" + d, async () => {
+      const falhas = [], fontes = {}; const r = { gtin: d, nome: "", marca: "", quantidade: "", categorias: "", ingredientes: "", alergenicos: "", nutricao: null, fotoUrl: "" };
+      let achou = false;
+      const bases = [["open-food-facts", "https://world.openfoodfacts.org"], ["open-products-facts", "https://world.openproductsfacts.org"], ["open-beauty-facts", "https://world.openbeautyfacts.org"]];
+      for (const [nome, base] of bases) {
+        if (achou && !_vazio(r.nome) && !_vazio(r.marca) && !_vazio(r.fotoUrl) && !_vazio(r.quantidade)) break;
+        const j = await _consGet(base + "/api/v2/product/" + d + ".json?fields=product_name,brands,quantity,categories,ingredients_text,allergens,nutriments,image_url", falhas, nome);
+        const p = j && j.status === 1 && j.product;
+        if (p) { achou = true; _completar(r, { nome: _txt(p.product_name), marca: _txt(p.brands), quantidade: _txt(p.quantity), categorias: _txt(p.categories), ingredientes: _txt(p.ingredients_text), alergenicos: _txt(p.allergens).replace(/\ben:/g, ""), nutricao: p.nutriments && Object.keys(p.nutriments).length ? p.nutriments : null, fotoUrl: _txt(p.image_url) }, nome, fontes); }
+      }
+      if (!achou) return null;
+      r.fontes = fontes; r.falhas = falhas; return r;
+    });
+  },
+  fipe: {
+    _tipo(t) { const k = _semAc(t); const m = { carro: "carros", carros: "carros", moto: "motos", motos: "motos", caminhao: "caminhoes", caminhoes: "caminhoes" }[k]; if (!m) throw new Error("Tipo de veículo inválido (carros, motos ou caminhoes): " + t); return m; },
+    async marcas(tipo) { const t = consultas.fipe._tipo(tipo); return _cacheado("fipe_m_" + t, async () => { const j = await _consGet("https://brasilapi.com.br/api/fipe/marcas/v1/" + t); return j ? j.map(x => ({ codigo: String(x.valor), nome: x.nome })) : null; }); },
+    async modelos(tipo, codigoMarca) { const t = consultas.fipe._tipo(tipo); return _cacheado("fipe_mo_" + t + "_" + codigoMarca, async () => { const j = await _consGet("https://brasilapi.com.br/api/fipe/veiculos/v1/" + t + "/" + encodeURIComponent(codigoMarca)); return j ? j.map(x => ({ nome: x.modelo })) : null; }); },
+    async preco(codigoFipe) { const c = _txt(codigoFipe); if (!/^[0-9]{6}-?[0-9]$/.test(c)) throw new Error("Código FIPE inválido: " + codigoFipe); return _cacheado("fipe_p_" + c, async () => { const j = await _consGet("https://brasilapi.com.br/api/fipe/preco/v1/" + c); return j && j.length ? j.map(x => ({ marca: x.marca, modelo: x.modelo, anoModelo: x.anoModelo, combustivel: x.combustivel, codigoFipe: x.codigoFipe, referencia: x.mesReferencia, valor: mascaras.moedaParaNumero(x.valor) })) : null; }); }
+  },
+  async ncm(codigo) { const d = limparDocumento(codigo); if (d.length !== 8) throw new Error("NCM inválido: " + codigo); return _cacheado("ncm_" + d, async () => { const j = await _consGet("https://brasilapi.com.br/api/ncm/v1/" + d); return j && j.codigo ? { codigo: j.codigo, descricao: _txt(j.descricao), inicio: j.data_inicio, fim: j.data_fim } : null; }); },
+  async banco(codigo) { const d = limparDocumento(codigo); if (!d) throw new Error("Código de banco inválido: " + codigo); return _cacheado("banco_" + d, async () => { const j = await _consGet("https://brasilapi.com.br/api/banks/v1/" + Number(d)); return j && j.code != null ? { codigo: String(j.code), ispb: j.ispb, nome: _txt(j.name), nomeCompleto: _txt(j.fullName) } : null; }); },
+  async ddd(ddd) { const d = limparDocumento(ddd); if (d.length !== 2) throw new Error("DDD inválido: " + ddd); return _cacheado("ddd_" + d, async () => { const j = await _consGet("https://brasilapi.com.br/api/ddd/v1/" + d); return j && j.state ? { ddd: d, uf: j.state, cidades: j.cities || [] } : null; }); },
+  async cnae(codigo) { const d = limparDocumento(codigo); if (d.length < 5) throw new Error("CNAE inválido: " + codigo); return _cacheado("cnae_" + d, async () => { const j = await _consGet("https://servicodados.ibge.gov.br/api/v2/cnae/subclasses/" + d); const x = Array.isArray(j) ? j[0] : null; return x ? { codigo: String(x.id), descricao: _txt(x.descricao) } : null; }); },
+  ligar(raiz, opcoes) { return _ligarConsultas(raiz || (typeof document !== "undefined" ? document : null), opcoes || {}); }
+};
+
+// ---- DOM: ligação dos campos (regras 84 e 85) ----
+function _setAuto(el, valor) {
+  if (!el) return;
+  const v = valor == null ? "" : String(valor);
+  if (el.tagName && el.tagName.toUpperCase() === "IMG") { el.setAttribute("src", v); return; }
+  el.value = v; el.setAttribute("data-fx-auto", "1");
+  try { el.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) { /* ambiente sem DOM */ }
+}
+function _podeSobrescrever(el, forcar) { return !!el && (forcar || _vazio(el.value) || el.getAttribute("data-fx-auto") === "1"); }
+function _marcarManual(el) { if (el && el.addEventListener) el.addEventListener("input", e => { if (e && e.isTrusted) el.removeAttribute("data-fx-auto"); }); }
+function _ligarEndereco(raiz, opcoes) {
+  const q = c => (raiz && raiz.querySelector ? raiz.querySelector('[data-end="' + c + '"]') : null);
+  const campos = {}; endereco.CAMPOS.forEach(c => { campos[c] = q(c); if (campos[c]) _marcarManual(campos[c]); });
+  let ultimo = "";
+  const ctl = {
+    campos,
+    preencher(d, forcar) {
+      d = d || {};
+      const m = { ibge: d.codigoIBGE, logradouro: d.tipoLogradouro, endereco: d.nomeLogradouro, numero: d.numero, complemento: d.complemento ? endereco.abreviarComplemento(d.complemento) : d.complemento, referencia: d.referencia, bairro: d.bairro, cidade: d.cidade, uf: d.uf, observacao: d.observacao };
+      if (d.cep) m.cep = mascaras.cep(d.cep);
+      for (const k of Object.keys(m)) if (m[k] != null && m[k] !== "" && campos[k] && (k === "cep" || _podeSobrescrever(campos[k], forcar))) _setAuto(campos[k], m[k]);
+      if (d.cep) ultimo = limparDocumento(d.cep);
+    },
+    ler() {
+      const v = c => (campos[c] ? String(campos[c].value || "").trim() : "");
+      const tipo = v("logradouro"), nome = v("endereco");
+      return { cep: limparDocumento(v("cep")), codigoIBGE: limparDocumento(v("ibge")), tipoLogradouro: tipo, nomeLogradouro: nome, logradouroCompleto: endereco.montarLogradouro(tipo, nome), numero: v("numero"), complemento: v("complemento"), referencia: v("referencia"), bairro: v("bairro"), cidade: v("cidade"), uf: v("uf").toUpperCase(), observacao: v("observacao") };
+    },
+    validar() {
+      const d = ctl.ler(), p = [];
+      if (d.cep.length !== 8) p.push("CEP");
+      if (!d.nomeLogradouro) p.push("Endereço");
+      if (!d.numero) p.push("Nº");
+      if (!d.bairro) p.push("Bairro");
+      if (!d.cidade) p.push("Cidade");
+      if (!mascaras.validar("uf", d.uf)) p.push("UF");
+      return p;
+    },
+    limpar() { endereco.CAMPOS.forEach(c => { if (campos[c]) { campos[c].value = ""; campos[c].removeAttribute("data-fx-auto"); } }); ultimo = ""; },
+    async buscar() {
+      const c = campos.cep; if (!c) return null;
+      const cep = limparDocumento(c.value);
+      if (cep.length !== 8 || cep === ultimo) return null;
+      const st = raiz.querySelector ? raiz.querySelector("[data-end-status]") : null; if (st) st.textContent = "Buscando o CEP...";
+      let r = null; try { r = await consultas.cep(cep); } catch (e) { r = null; }
+      if (r) { ctl.preencher(r, true); if (st) st.textContent = ""; }
+      else { ultimo = cep; if (st) st.textContent = "CEP não encontrado ou sem internet: preencha o endereço à mão."; }
+      try { c.dispatchEvent(new CustomEvent("fenix-consulta", { detail: { tipo: "cep", resultado: r }, bubbles: true })); } catch (e) {}
+      return r;
+    }
+  };
+  if (campos.cep && campos.cep.addEventListener) {
+    const go = () => { ctl.buscar(); };
+    campos.cep.addEventListener("change", go); campos.cep.addEventListener("blur", go);
+    campos.cep.addEventListener("keydown", e => { if (e && (e.key === "Enter" || e.key === "Tab")) go(); });
+  }
+  return ctl;
+}
+function _ligarConsultas(raiz, opcoes) {
+  const gatilhos = raiz && raiz.querySelectorAll ? Array.from(raiz.querySelectorAll("[data-consulta]")) : [];
+  let endCtl = null; const temEnd = raiz && raiz.querySelector && raiz.querySelector("[data-end]");
+  if (temEnd) endCtl = _ligarEndereco(raiz, opcoes);
+  const alvo = (tipo, campo) => raiz.querySelector('[data-' + tipo + '="' + campo + '"]');
+  const ultimo = {};
+  const aplicar = {
+    cnpj(r, forcar) {
+      const txt = { razaoSocial: r.razaoSocial, nomeFantasia: r.nomeFantasia, situacaoCadastral: r.situacaoCadastral, dataAbertura: r.dataAbertura, naturezaJuridica: r.naturezaJuridica, porte: r.porte, cnaePrincipal: (r.cnaePrincipalCodigo ? r.cnaePrincipalCodigo + " - " : "") + r.cnaePrincipal, telefone: r.telefone ? mascaras.telefone(r.telefone) : "", email: r.email };
+      for (const k of Object.keys(txt)) { const el = alvo("cnpj", k); if (el && txt[k] && _podeSobrescrever(el, forcar)) _setAuto(el, txt[k]); }
+      if (endCtl && r.endereco) endCtl.preencher(r.endereco, forcar);
+    },
+    isbn(r, forcar) {
+      const t = { titulo: r.titulo, subtitulo: r.subtitulo, autores: (r.autores || []).join(", "), editora: r.editora, dataPublicacao: r.dataPublicacao, paginas: r.paginas, idioma: r.idioma, sinopse: r.sinopse, categorias: (r.categorias || []).join(", "), capaUrl: r.capaUrl };
+      for (const k of Object.keys(t)) { const el = alvo("isbn", k); if (el && t[k] !== "" && t[k] != null && _podeSobrescrever(el, forcar || el.tagName === "IMG")) _setAuto(el, t[k]); }
+    },
+    gtin(r, forcar) {
+      const t = { nome: r.nome, marca: r.marca, quantidade: r.quantidade, categorias: r.categorias, ingredientes: r.ingredientes, alergenicos: r.alergenicos, fotoUrl: r.fotoUrl };
+      for (const k of Object.keys(t)) { const el = alvo("gtin", k); if (el && t[k] && _podeSobrescrever(el, forcar || el.tagName === "IMG")) _setAuto(el, t[k]); }
+    }
+  };
+  const ctl = { endereco: endCtl, gatilhos, async consultar(el) {
+    const tipo = String(el.getAttribute("data-consulta") || "").toLowerCase();
+    if (tipo === "cep" || !aplicar[tipo]) return null;
+    const val = String(el.value || "").trim();
+    if (!val || ultimo[tipo] === val) return null;
+    if (!mascaras.validar(tipo === "gtin" ? "ean" : tipo, val)) return null;
+    const st = raiz.querySelector("[data-consulta-status='" + tipo + "']"); if (st) st.textContent = "Consultando...";
+    let r = null; try { r = await consultas[tipo](val); } catch (e) { r = null; }
+    const mudou = ultimo[tipo] !== undefined && ultimo[tipo] !== val; ultimo[tipo] = val;
+    if (r) { aplicar[tipo](r, mudou || true); if (st) st.textContent = ""; }
+    else if (st) st.textContent = "Não encontrado ou sem internet: preencha à mão.";
+    try { el.dispatchEvent(new CustomEvent("fenix-consulta", { detail: { tipo, resultado: r }, bubbles: true })); } catch (e) {}
+    return r;
+  } };
+  gatilhos.forEach(el => {
+    if (String(el.getAttribute("data-consulta")).toLowerCase() === "cep") return;
+    const go = () => { ctl.consultar(el); };
+    el.addEventListener("change", go); el.addEventListener("blur", go);
+    el.addEventListener("keydown", e => { if (e && (e.key === "Enter" || e.key === "Tab")) go(); });
+  });
+  return ctl;
+}
+
+// ============================================================================
+// 40. ACORDEÃO EXCLUSIVO (v6.9, regra 18)
+// ============================================================================
+/**
+ * Quando há mais de um acordeão no mesmo grupo (mesma tela ou mesmo container, no mesmo nível),
+ * abrir um fecha o que estava aberto: o usuário abre UF, depois abre Cidades, e UF se fecha.
+ *
+ * Uso (uma vez, depois do init):
+ *   FenixCore.acordeao.iniciar();                       // a tela inteira
+ *   FenixCore.acordeao.iniciar("#painel-cadastro");     // só um container
+ *
+ * Marcações aceitas (as duas podem existir juntas):
+ *   1. <details> nativo (abre e fecha pelo atributo `open`).
+ *   2. Cabeçalho com aria-expanded + aria-controls (o app continua abrindo e fechando o próprio painel;
+ *      o core fecha os outros "tocando" no cabeçalho deles, então a animação e o código do app valem).
+ * Acordeão dentro de outro acordeão forma outro grupo: abrir o de dentro não fecha o de fora.
+ * Para deixar um grupo de fora (vários abertos ao mesmo tempo, como numa comparação), ponha
+ * data-acordeao-livre no container do grupo. O cartão do dashboard (.fx-dash-card) não entra.
+ * Funciona também com acordeões criados depois (usa observação, não lista fixa).
+ */
+const _acordeoes = new WeakMap();
+const acordeao = {
+  /**
+   * @param {Element|string} [container] - padrão: document.body
+   * @param {object} [opcoes] - { rolar: true } rola até o cabeçalho aberto quando o fechamento do outro o empurra para fora da tela
+   * @returns {{destruir: function}|null}
+   */
+  iniciar(container, opcoes = {}) {
+    if (typeof document === "undefined" || typeof MutationObserver === "undefined") return null;
+    const raiz = _resolverContainer(container) || document.body;
+    if (!raiz) return null;
+    if (_acordeoes.has(raiz)) return _acordeoes.get(raiz);
+    const rolar = opcoes.rolar !== false;
+    const SEL = "details, [aria-expanded][aria-controls]";
+    const aberto = (it) => it.tagName === "DETAILS" ? it.open : it.getAttribute("aria-expanded") === "true";
+    const livre = (it) => !!it.closest("[data-acordeao-livre]") || it.classList.contains("fx-dash-card");
+    const pai = (it) => {
+      if (it.tagName === "DETAILS") return it.parentElement ? it.parentElement.closest("details") : null;
+      let p = it.parentElement;
+      while (p && p !== raiz && p !== document.body) {
+        if (p.id) {
+          const cab = raiz.querySelector('[aria-expanded][aria-controls="' + String(p.id).replace(/"/g, '\\"') + '"]');
+          if (cab && cab !== it) return cab;
+        }
+        if (p.tagName === "DETAILS") return p;
+        p = p.parentElement;
+      }
+      return null;
+    };
+    const fechar = (it) => {
+      if (it.tagName === "DETAILS") it.open = false;
+      else it.click();
+    };
+    const obs = new MutationObserver((lista) => {
+      const abertos = new Set();
+      lista.forEach((m) => {
+        const it = m.target;
+        if (!it || !it.matches || !it.matches(SEL) || !raiz.contains(it)) return;
+        if (livre(it) || !aberto(it)) return;
+        abertos.add(it);
+      });
+      abertos.forEach((it) => {
+        const meuPai = pai(it);
+        const irmaos = Array.from(raiz.querySelectorAll(SEL)).filter((o) => o !== it && !livre(o) && pai(o) === meuPai && aberto(o));
+        if (!irmaos.length) return;
+        irmaos.forEach(fechar);
+        if (rolar) {
+          setTimeout(() => {
+            try {
+              const alvo = it.tagName === "DETAILS" ? (it.querySelector("summary") || it) : it;
+              const r = alvo.getBoundingClientRect();
+              if (r.top < 0) {
+                const menos = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                alvo.scrollIntoView({ block: "start", behavior: menos ? "auto" : "smooth" });
+              }
+            } catch (e) { /* ok */ }
+          }, 50);
+        }
+      });
+    });
+    obs.observe(raiz, { subtree: true, attributes: true, attributeFilter: ["open", "aria-expanded"] });
+    const ctl = { destruir() { obs.disconnect(); _acordeoes.delete(raiz); } };
+    _acordeoes.set(raiz, ctl);
+    return ctl;
+  }
+};
+
+// ============================================================================
+// 41. CONFIGURAÇÃO REMOTA, REGIÃO (AUDIÊNCIA) E COMERCIAIS (v7.0, regras 88 a 90)
+// ============================================================================
+// Coleções (regras do Firestore): config_apps/{_todos | app} (leitura pública; grava a administração),
+// audiencia_acessos/{uid}__{app} (o usuário cria, altera e apaga o PRÓPRIO; só a administração lê) e
+// assinantes_nuvem/{e-mail em minúsculas}. Nada aqui guarda dado pessoal além de UF e cidade declaradas.
+
+const _reYoutube = /^[A-Za-z0-9_-]{11}$/;
+function _cfgHttps(u) { try { const x = new URL(String(u).trim()); return x.protocol === "https:" && !!x.hostname; } catch (e) { return false; } }
+function _cfgTexto(v, max) { return typeof v === "string" ? v.trim().slice(0, max) : ""; }
+/** Cidade sem acento, minúscula, com hífens (ex.: "São Cristóvão" -> "sao-cristovao"). */
+function _cfgSlug(v) {
+  return String(v == null ? "" : v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+function _cfgComercial(c) {
+  if (!c || typeof c !== "object") return null;
+  const r = { ativo: c.ativo === true };
+  const titulo = _cfgTexto(c.titulo, 120); if (titulo) r.titulo = titulo;
+  const texto = _cfgTexto(c.texto, 600); if (texto) r.texto = texto;
+  if (typeof c.youtube === "string" && _reYoutube.test(c.youtube.trim())) r.youtube = c.youtube.trim();
+  if (_cfgHttps(c.link)) { r.link = String(c.link).trim(); const rot = _cfgTexto(c.rotuloLink, 60); if (rot) r.rotuloLink = rot; }
+  return r;
+}
+function _cfgPatrocinio(c) {
+  const r = _cfgComercial(c);
+  if (!r) return null;
+  r.ufs = Array.isArray(c.ufs) ? c.ufs.map((u) => String(u).trim().toUpperCase()).filter((u) => /^[A-Z]{2}$/.test(u)).slice(0, 27) : [];
+  r.cidades = Array.isArray(c.cidades) ? c.cidades.map(_cfgSlug).filter(Boolean).slice(0, 200) : [];
+  return r;
+}
+
+const configRemota = {
+  /** Valida e normaliza um documento de config_apps (campos fora do esperado são descartados). */
+  validar(c) {
+    const r = {};
+    if (!c || typeof c !== "object") return r;
+    if (Number.isInteger(c.trialDias) && c.trialDias >= 1 && c.trialDias <= 365) r.trialDias = c.trialDias;
+    if (typeof c.pedirRegiao === "boolean") r.pedirRegiao = c.pedirRegiao;
+    if (c.comercialFenix) { const x = _cfgComercial(c.comercialFenix); if (x) r.comercialFenix = x; }
+    if (c.portao && typeof c.portao === "object") {
+      const p = { ativo: c.portao.ativo === true };
+      if (Number.isInteger(c.portao.segundos) && c.portao.segundos >= 5 && c.portao.segundos <= 120) p.segundos = c.portao.segundos;
+      r.portao = p;
+    }
+    if (Array.isArray(c.patrocinios)) r.patrocinios = c.patrocinios.slice(0, 50).map(_cfgPatrocinio).filter(Boolean);
+    return r;
+  },
+  /** Junta `_todos` com o do app; o do app vence (comercialFenix e portao são mesclados campo a campo; patrocinios do app substitui). */
+  mesclar(todos, doApp) {
+    const t = todos || {}, a = doApp || {};
+    const m = { ...t, ...a };
+    ["comercialFenix", "portao"].forEach((k) => { if (t[k] && a[k]) m[k] = { ...t[k], ...a[k] }; });
+    return m;
+  },
+  _chave(app) { return "fenix_config_remota_" + String(app || "app"); },
+  /** Última configuração guardada neste aparelho (ou null). */
+  lerCache(app) {
+    try {
+      const o = JSON.parse(localStorage.getItem(configRemota._chave(app)) || "null");
+      return o && o.config ? configRemota.validar(o.config) : null;
+    } catch (e) { return null; }
+  },
+  /**
+   * Lê config_apps/_todos e config_apps/{app}, mescla, valida, guarda no aparelho e devolve o objeto.
+   * Offline (ou erro): devolve o cache; sem cache, devolve só { _origem: "padrao" }. `_origem`: "rede" | "cache" | "padrao".
+   */
+  async carregar(db, app) {
+    const nome = String(app || _nomeAppChamador || "app");
+    let todos = null, doApp = null, falhou = false;
+    try {
+      const lidos = await Promise.all([getDoc(doc(db, "config_apps", "_todos")), getDoc(doc(db, "config_apps", nome))]);
+      todos = lidos[0].exists() ? lidos[0].data() : {};
+      doApp = lidos[1].exists() ? lidos[1].data() : {};
+    } catch (e) { falhou = true; }
+    if (!falhou) {
+      const cfg = configRemota.mesclar(configRemota.validar(todos), configRemota.validar(doApp));
+      try { localStorage.setItem(configRemota._chave(nome), JSON.stringify({ ts: Date.now(), config: cfg })); } catch (e) { /* ok */ }
+      return { ...cfg, _origem: "rede" };
+    }
+    const c = configRemota.lerCache(nome);
+    return c ? { ...c, _origem: "cache" } : { _origem: "padrao" };
+  },
+  /** Opções para licenca.acessoLocal a partir da configuração (trialDias). Sem trialDias, {} (padrão do core). */
+  opcoesTeste(cfg) {
+    return cfg && Number.isInteger(cfg.trialDias) && cfg.trialDias >= 1 && cfg.trialDias <= 365 ? { diasTeste: cfg.trialDias } : {};
+  }
+};
+
+const _UFS_BR = Object.freeze([
+  ["AC", "Acre"], ["AL", "Alagoas"], ["AP", "Amapá"], ["AM", "Amazonas"], ["BA", "Bahia"], ["CE", "Ceará"], ["DF", "Distrito Federal"],
+  ["ES", "Espírito Santo"], ["GO", "Goiás"], ["MA", "Maranhão"], ["MT", "Mato Grosso"], ["MS", "Mato Grosso do Sul"], ["MG", "Minas Gerais"],
+  ["PA", "Pará"], ["PB", "Paraíba"], ["PR", "Paraná"], ["PE", "Pernambuco"], ["PI", "Piauí"], ["RJ", "Rio de Janeiro"], ["RN", "Rio Grande do Norte"],
+  ["RS", "Rio Grande do Sul"], ["RO", "Rondônia"], ["RR", "Roraima"], ["SC", "Santa Catarina"], ["SP", "São Paulo"], ["SE", "Sergipe"], ["TO", "Tocantins"]
+]);
+let _audSeq = 0;
+
+const audiencia = {
+  UFS: _UFS_BR,
+  TEXTO_CONSENTIMENTO: "Autorizo a Fênix a contar, de forma somada por cidade e estado, quantas pessoas usam este aplicativo. A região é a que eu informo e não é verificada. Posso apagar isso quando quiser em Ajustes.",
+  _chaveLocal(app) { return "fenix_audiencia_" + String(app || "app"); },
+  _chaveRecusa(app) { return "fenix_audiencia_recusa_" + String(app || "app"); },
+  /** Região guardada neste aparelho: { uf, cidade } ou null. */
+  lerLocal(app) {
+    try {
+      const o = JSON.parse(localStorage.getItem(audiencia._chaveLocal(app)) || "null");
+      return o && /^[A-Z]{2}$/.test(String(o.uf)) && typeof o.cidade === "string" && o.cidade ? { uf: o.uf, cidade: o.cidade } : null;
+    } catch (e) { return null; }
+  },
+  salvarLocal(app, d) {
+    const v = audiencia.validar(d);
+    try { localStorage.setItem(audiencia._chaveLocal(app), JSON.stringify({ uf: v.uf, cidade: v.cidade })); localStorage.removeItem(audiencia._chaveRecusa(app)); } catch (e) { /* ok */ }
+    return v;
+  },
+  /** Apaga a região do aparelho (Ajustes). Para apagar na nuvem, use também revogar. */
+  limparLocal(app) { try { localStorage.removeItem(audiencia._chaveLocal(app)); localStorage.removeItem(audiencia._chaveRecusa(app)); } catch (e) { /* ok */ } },
+  /** Marca que a pessoa escolheu "Agora não", para o app não perguntar de novo. */
+  recusar(app) { try { localStorage.setItem(audiencia._chaveRecusa(app), "1"); } catch (e) { /* ok */ } },
+  /** true se já respondeu (informou a região ou recusou). */
+  jaRespondeu(app) {
+    try { return !!audiencia.lerLocal(app) || localStorage.getItem(audiencia._chaveRecusa(app)) === "1"; } catch (e) { return false; }
+  },
+  validar(d) {
+    const x = d && typeof d === "object" ? d : {};
+    const uf = String(x.uf || "").trim().toUpperCase();
+    const cidade = String(x.cidade || "").trim().replace(/\s+/g, " ");
+    if (!/^[A-Z]{2}$/.test(uf)) throw new Error("Informe a UF com 2 letras.");
+    if (!cidade || cidade.length > 80) throw new Error("Informe a cidade (até 80 letras).");
+    return { uf, cidade, versao: String(x.versao || "").slice(0, 20) };
+  },
+  /** Grava audiencia_acessos/{uid}__{app}. Só para quem tem Conta Fênix (uid); a pessoa consente antes (montarSeletor). */
+  async registrar(db, uid, app, d) {
+    if (!uid) throw new Error("Região na nuvem só para quem tem Conta Fênix.");
+    const nome = String(app || "").trim();
+    if (!nome || nome.length > 60) throw new Error("Nome do app inválido.");
+    const v = audiencia.validar(d);
+    await setDoc(doc(db, "audiencia_acessos", uid + "__" + nome), { app: nome, uf: v.uf, cidade: v.cidade, uid, versao: v.versao, ts: serverTimestamp() });
+    return v;
+  },
+  /** Apaga o próprio registro (revoga o consentimento). */
+  async revogar(db, uid, app) {
+    if (!uid) return false;
+    await deleteDoc(doc(db, "audiencia_acessos", uid + "__" + String(app || "")));
+    return true;
+  },
+  /** SÓ ADMINISTRADOR (as regras negam a leitura aos demais). Totais por cidade, UF e Brasil; `app` filtra um app. */
+  async contar(db, app) {
+    const base = collection(db, "audiencia_acessos");
+    const snaps = await getDocs(app ? query(base, where("app", "==", String(app))) : base);
+    const porUF = {}, porCidade = {};
+    let total = 0;
+    snaps.docs.forEach((d) => {
+      const x = d.data() || {};
+      const uf = String(x.uf || "").toUpperCase(), cid = String(x.cidade || "");
+      total++;
+      porUF[uf] = (porUF[uf] || 0) + 1;
+      const k = uf + "|" + cid; porCidade[k] = (porCidade[k] || 0) + 1;
+    });
+    const ordem = (a, b) => b.total - a.total || String(a.uf + (a.cidade || "")).localeCompare(String(b.uf + (b.cidade || "")));
+    return {
+      app: app || null, brasil: total, total,
+      ufs: Object.keys(porUF).map((uf) => ({ uf, total: porUF[uf] })).sort(ordem),
+      cidades: Object.keys(porCidade).map((k) => { const i = k.indexOf("|"); return { uf: k.slice(0, i), cidade: k.slice(i + 1), total: porCidade[k] }; }).sort(ordem)
+    };
+  },
+  /**
+   * Seletor de UF e cidade com consentimento. opcoes: { container, app, valor:{uf,cidade}, textoConsentimento,
+   * aoSalvar({uf,cidade}), aoRecusar() }. A cidade é um campo de texto com a lista do IBGE como sugestão
+   * (se estiver offline, digite à vontade). Salvar fica desligado até marcar o consentimento. Devolve { destruir }.
+   */
+  montarSeletor(o) {
+    o = o || {};
+    const alvo = _resolverContainer(o.container);
+    if (!alvo) throw new Error("audiencia.montarSeletor: container não encontrado.");
+    _fxCompEstilos();
+    const n = ++_audSeq;
+    const caixa = document.createElement("div"); caixa.setAttribute("data-fx-audiencia", "1");
+    const mk = (tag, txt, attrs) => { const e = document.createElement(tag); if (txt) e.textContent = txt; if (attrs) Object.keys(attrs).forEach((k) => e.setAttribute(k, attrs[k])); return e; };
+    const lblUF = mk("label", "Estado (UF)", { for: "fx-aud-uf-" + n });
+    const selUF = mk("select", "", { id: "fx-aud-uf-" + n });
+    selUF.style.cssText = "min-height:44px;width:100%;margin:4px 0 10px";
+    selUF.appendChild(mk("option", "Escolha o estado", { value: "" }));
+    _UFS_BR.forEach((u) => selUF.appendChild(mk("option", u[0] + " · " + u[1], { value: u[0] })));
+    const lblCid = mk("label", "Cidade", { for: "fx-aud-cid-" + n });
+    const inpCid = mk("input", "", { id: "fx-aud-cid-" + n, type: "text", list: "fx-aud-lista-" + n, autocomplete: "off", maxlength: "80" });
+    inpCid.style.cssText = "min-height:44px;width:100%;margin:4px 0 10px;box-sizing:border-box";
+    const lista = mk("datalist", "", { id: "fx-aud-lista-" + n });
+    const ck = mk("input", "", { id: "fx-aud-ck-" + n, type: "checkbox" });
+    const lblCk = mk("label", o.textoConsentimento || audiencia.TEXTO_CONSENTIMENTO, { for: "fx-aud-ck-" + n });
+    const linhaCk = mk("div"); linhaCk.style.cssText = "display:flex;gap:8px;align-items:flex-start;margin:6px 0 12px"; ck.style.cssText = "min-width:24px;min-height:24px;margin-top:2px"; linhaCk.appendChild(ck); linhaCk.appendChild(lblCk);
+    const botoes = mk("div", "", { class: "fx-comp-lista" });
+    const btSalvar = mk("button", "Salvar", { type: "button", class: "fx-comp-zap" }); btSalvar.disabled = true;
+    const btNao = mk("button", "Agora não", { type: "button" });
+    const msg = mk("p", "", { class: "fx-comp-peq", role: "status", "aria-live": "polite" });
+    botoes.appendChild(btSalvar); botoes.appendChild(btNao);
+    [lblUF, selUF, lblCid, inpCid, lista, linhaCk, botoes, msg].forEach((e) => caixa.appendChild(e));
+    alvo.appendChild(caixa);
+    const pronto = () => { btSalvar.disabled = !(ck.checked && /^[A-Z]{2}$/.test(selUF.value) && inpCid.value.trim().length > 0); };
+    let municipiosDaUF = "";
+    const carregarCidades = () => {
+      const uf = selUF.value; pronto();
+      if (!/^[A-Z]{2}$/.test(uf) || uf === municipiosDaUF) return;
+      municipiosDaUF = uf; lista.innerHTML = "";
+      Promise.resolve().then(() => consultas.ibge.municipios(uf)).then((m) => {
+        if (!m || selUF.value !== uf) return;
+        m.forEach((c) => lista.appendChild(mk("option", "", { value: c.nome })));
+      }).catch(() => { /* offline: digitação livre */ });
+    };
+    if (o.valor && /^[A-Z]{2}$/.test(String(o.valor.uf || "").toUpperCase())) { selUF.value = String(o.valor.uf).toUpperCase(); inpCid.value = String(o.valor.cidade || ""); carregarCidades(); }
+    selUF.addEventListener("change", carregarCidades);
+    inpCid.addEventListener("input", pronto); ck.addEventListener("change", pronto);
+    btSalvar.addEventListener("click", () => {
+      try {
+        const v = audiencia.salvarLocal(o.app, { uf: selUF.value, cidade: inpCid.value });
+        msg.textContent = "Região salva.";
+        if (typeof o.aoSalvar === "function") o.aoSalvar({ uf: v.uf, cidade: v.cidade });
+      } catch (e) { msg.textContent = e && e.message ? e.message : "Não foi possível salvar."; }
+    });
+    btNao.addEventListener("click", () => { audiencia.recusar(o.app); if (typeof o.aoRecusar === "function") o.aoRecusar(); });
+    pronto();
+    return { destruir() { caixa.remove(); } };
+  }
+};
+
+const _comKey = (modo, app) => "fenix_comercial_" + modo + "_" + String(app || "app");
+const comerciais = {
+  /**
+   * Escolhe o comercial: patrocinador da cidade, depois da UF, depois nacional (sem ufs e sem cidades), depois o comercial da Fênix.
+   * Entre vários do mesmo nível, alterna por dia. Devolve { origem: "cidade"|"uf"|"nacional"|"fenix", item } ou null.
+   */
+  escolherPatrocinador(config, regiao) {
+    const cfg = config && typeof config === "object" ? config : {};
+    const pats = (Array.isArray(cfg.patrocinios) ? cfg.patrocinios : []).filter((p) => p && p.ativo === true);
+    const uf = String((regiao && regiao.uf) || "").toUpperCase(), cid = _cfgSlug((regiao && regiao.cidade) || "");
+    const nenhum = (a) => !(Array.isArray(a) && a.length);
+    const dia = _diaBR(new Date());
+    const um = (lista, origem) => (lista.length ? { origem, item: lista[dia % lista.length] } : null);
+    const dentro = (a, v) => Array.isArray(a) && a.indexOf(v) >= 0;
+    if (cid) {
+      const r = um(pats.filter((p) => dentro(p.cidades, cid) && (nenhum(p.ufs) || !uf || dentro(p.ufs, uf))), "cidade");
+      if (r) return r;
+    }
+    if (uf) { const r = um(pats.filter((p) => nenhum(p.cidades) && dentro(p.ufs, uf)), "uf"); if (r) return r; }
+    { const r = um(pats.filter((p) => nenhum(p.cidades) && nenhum(p.ufs)), "nacional"); if (r) return r; }
+    if (cfg.comercialFenix && cfg.comercialFenix.ativo === true) return { origem: "fenix", item: cfg.comercialFenix };
+    return null;
+  },
+  /** O comercial deste modo ("teste" ou "portao") já foi mostrado hoje (horário de Brasília)? */
+  jaMostradoHoje(app, modo) { try { return localStorage.getItem(_comKey(modo, app)) === String(_diaBR(new Date())); } catch (e) { return false; } },
+  marcarMostrado(app, modo) { try { localStorage.setItem(_comKey(modo, app), String(_diaBR(new Date()))); } catch (e) { /* ok */ } },
+  /** O portão diário já foi liberado hoje? (vale até o fim do dia, horário de Brasília) */
+  liberadoHoje(app) { return comerciais.jaMostradoHoje(app, "portao"); },
+  /**
+   * Mostra o comercial. opcoes: { app, config, regiao, modo: "teste"|"portao", container?, aoLiberar(), aoFechar() }.
+   *  - modo "teste": comercial curto da Fênix (config.comercialFenix) durante o teste, UMA vez por dia; o ✕ fecha na hora.
+   *  - modo "portao": depois do teste, só se config.portao.ativo; escolhe o patrocinador (cidade, UF, nacional, Fênix);
+   *    o cronômetro (config.portao.segundos, 5 a 120; padrão 30) só conta com a página visível; ao terminar,
+   *    libera o uso até o fim do dia (aoLiberar). Fechar no ✕ antes do fim NÃO libera (aoFechar).
+   * Vídeo só por YouTube (youtube-nocookie). A janela não fecha ao tocar fora. O app nunca promete conferir
+   * se a pessoa assistiu fora do app. Devolve { mostrado, motivo, origem?, fechar() }; motivo quando não mostra:
+   * "inativo" | "ja-mostrado" | "liberado-hoje" | "sem-comercial" (o app decide se bloqueia ou não nesse caso).
+   */
+  montarComercial(o) {
+    o = o || {};
+    const app = o.app || _nomeAppChamador || "app";
+    const cfg = o.config && typeof o.config === "object" ? o.config : {};
+    const modo = o.modo === "portao" ? "portao" : "teste";
+    const nao = (motivo) => ({ mostrado: false, motivo, fechar() { /* nada aberto */ } });
+    if (typeof document === "undefined") return nao("sem-tela");
+    let escolha, segundos = 0;
+    if (modo === "teste") {
+      if (!(cfg.comercialFenix && cfg.comercialFenix.ativo === true)) return nao("inativo");
+      if (comerciais.jaMostradoHoje(app, "teste")) return nao("ja-mostrado");
+      escolha = { origem: "fenix", item: cfg.comercialFenix };
+    } else {
+      if (!(cfg.portao && cfg.portao.ativo === true)) return nao("inativo");
+      if (comerciais.liberadoHoje(app)) return nao("liberado-hoje");
+      escolha = comerciais.escolherPatrocinador(cfg, o.regiao);
+      if (!escolha) return nao("sem-comercial");
+      segundos = Math.min(120, Math.max(5, Number.isInteger(cfg.portao.segundos) ? cfg.portao.segundos : 30));
+    }
+    const item = escolha.item;
+    let janela = null, relogio = null, fim = false;
+    const parar = () => { if (relogio) { clearInterval(relogio); relogio = null; } document.removeEventListener("visibilitychange", aoVisibilidade); };
+    let ultimo = Date.now(), acumulado = 0;
+    const aoVisibilidade = () => { ultimo = Date.now(); };
+    const controle = { mostrado: true, motivo: "", origem: escolha.origem, modo, fechar() { if (janela) { const j = janela; janela = null; parar(); j.fechar(); } } };
+    janela = _fxCompJanela((caixa, fechar) => {
+      const mk = (tag, txt, attrs) => { const e = document.createElement(tag); if (txt) e.textContent = txt; if (attrs) Object.keys(attrs).forEach((k) => e.setAttribute(k, attrs[k])); return e; };
+      const topo = mk("div"); topo.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px";
+      topo.appendChild(mk("small", escolha.origem === "fenix" ? "Comercial da Fênix" : "Publicidade", { class: "fx-comp-peq" }));
+      const x = mk("button", "✕", { type: "button", "aria-label": "Fechar", "data-fx-com-fechar": "1" });
+      x.style.cssText = "min-width:44px;min-height:44px;border-radius:10px;border:2px solid #0076CE;background:#fff;color:#0076CE;font:600 18px/1 system-ui,sans-serif;cursor:pointer";
+      topo.appendChild(x); caixa.appendChild(topo);
+      if (item.titulo) caixa.appendChild(mk("h2", item.titulo));
+      if (item.texto) caixa.appendChild(mk("p", item.texto));
+      if (item.youtube && _reYoutube.test(item.youtube)) {
+        const f = mk("iframe", "", { src: "https://www.youtube-nocookie.com/embed/" + item.youtube + "?rel=0", title: "Vídeo", loading: "lazy", allowfullscreen: "", referrerpolicy: "strict-origin-when-cross-origin", allow: "accelerometer; encrypted-media; gyroscope; picture-in-picture" });
+        f.style.cssText = "width:100%;aspect-ratio:16/9;border:0;border-radius:10px;margin:0 0 10px"; caixa.appendChild(f);
+      }
+      const lista = mk("div", "", { class: "fx-comp-lista" });
+      if (item.link && _cfgHttps(item.link)) lista.appendChild(mk("a", item.rotuloLink || "Saiba mais", { href: item.link, target: "_blank", rel: "noopener noreferrer", "data-fx-com-link": "1" }));
+      const cont = mk("button", modo === "portao" ? "Aguarde " + segundos + " s" : "Continuar", { type: "button", class: "fx-comp-zap", "data-fx-com-continuar": "1" });
+      if (modo === "portao") cont.disabled = true;
+      lista.appendChild(cont); caixa.appendChild(lista);
+      const aviso = mk("p", modo === "portao" ? "O tempo só conta com esta janela aberta e visível. Ao terminar, o uso fica liberado até o fim do dia." : "", { class: "fx-comp-peq", role: "status", "aria-live": "polite" });
+      if (modo === "portao") caixa.appendChild(aviso);
+      const concluir = () => {
+        parar(); fechar(); janela = null;
+        if (modo === "teste") { comerciais.marcarMostrado(app, "teste"); if (typeof o.aoLiberar === "function") o.aoLiberar(); }
+        else if (fim) { comerciais.marcarMostrado(app, "portao"); if (typeof o.aoLiberar === "function") o.aoLiberar(); }
+        else if (typeof o.aoFechar === "function") o.aoFechar();
+      };
+      x.addEventListener("click", concluir); cont.addEventListener("click", concluir);
+      if (modo === "portao") {
+        document.addEventListener("visibilitychange", aoVisibilidade);
+        relogio = setInterval(() => {
+          const agora = Date.now(), delta = agora - ultimo; ultimo = agora;
+          if (document.visibilityState !== "visible") return;
+          acumulado += Math.min(Math.max(delta, 0), 2000);
+          const falta = Math.max(0, Math.ceil(segundos - acumulado / 1000));
+          if (falta > 0) cont.textContent = "Aguarde " + falta + " s";
+          else { fim = true; parar(); cont.disabled = false; cont.textContent = "Continuar"; aviso.textContent = "Pronto. Toque em Continuar."; comerciais.marcarMostrado(app, "portao"); }
+        }, 250);
+      }
+      x.focus();
+    }, true, null);
+    return controle;
+  }
+};
+
+
+// v7.0: administração da nuvem exclusiva de assinantes, da configuração remota e da audiência (usada por fenix-admin.html)
+Object.assign(admin, {
+  assinantes: {
+    /** Todos os documentos de assinantes_nuvem: [{ email, ativo, apps, ate, nome, ... }]. */
+    async listar(db) {
+      const snaps = await getDocs(collection(db, "assinantes_nuvem"));
+      return snaps.docs.map((d) => ({ email: d.id, ...d.data() })).sort((a, b) => String(a.email).localeCompare(String(b.email)));
+    },
+    /** Concede a nuvem: assinantes_nuvem/{e-mail minúsculo} = { ativo:true, apps:["*"] ou lista, nome, concedidoEm, concedidoPor, ate? }. */
+    async conceder(db, email, { apps, ate, nome, por } = {}) {
+      const e = _emailMin(email);
+      if (!e || e.indexOf("@") < 1) throw new Error("E-mail do assinante inválido.");
+      const dados = { ativo: true, apps: Array.isArray(apps) && apps.length ? apps.map(String) : ["*"], nome: String(nome || ""), concedidoEm: serverTimestamp(), concedidoPor: _emailMin(por) };
+      if (ate instanceof Date && !isNaN(ate.getTime())) dados.ate = ate;
+      await setDoc(doc(db, "assinantes_nuvem", e), dados);
+      return true;
+    },
+    /** Revoga: ativo:false (mantém o documento). Se o assinante não existe, não faz nada. */
+    async revogar(db, email) {
+      const e = _emailMin(email);
+      if (!e) return false;
+      const ref = doc(db, "assinantes_nuvem", e);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) return false;
+      await updateDoc(ref, { ativo: false, revogadoEm: serverTimestamp() });
+      return true;
+    }
+  },
+  configApps: {
+    /** Lê config_apps/{app} (ou "_todos") já validado. */
+    async ler(db, app) {
+      const snap = await getDoc(doc(db, "config_apps", String(app)));
+      return snap.exists() ? configRemota.validar(snap.data()) : {};
+    },
+    /** Grava config_apps/{app} (ou "_todos"): o que não passa na validação é descartado. */
+    async salvar(db, app, config) {
+      const nome = String(app || "").trim();
+      if (!nome) throw new Error("Informe o app (ou _todos).");
+      const v = configRemota.validar(config);
+      await setDoc(doc(db, "config_apps", nome), v);
+      return v;
+    }
+  },
+  audiencia: {
+    /** Totais por cidade, UF e Brasil (só administrador lê). */
+    contar(db, app) { return audiencia.contar(db, app); }
+  }
+});
+
 export const FenixCore = {
   salas,
   reservas,
@@ -4936,6 +5985,13 @@ export const FenixCore = {
   manual,
   dashboard,
   mascaras,
+  funcoes,
+  endereco,
+  consultas,
+  acordeao,
+  configRemota,
+  audiencia,
+  comerciais,
   validarCPF,
   validarCNPJ,
   formatarCPF,
