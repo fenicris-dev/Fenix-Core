@@ -475,3 +475,185 @@ test("v6.6 fx: só o Supremo apaga administrador do arquivo fx", async () => {
   await assertFails(deleteDoc(doc(comEmail("r2", RAIZ2), "dados_pessoais/_fenix_equipe/admins/z@x.com")));
   await assertSucceeds(deleteDoc(doc(comEmail("s0", SUP), "dados_pessoais/_fenix_equipe/admins/z@x.com")));
 });
+
+// =====================================================================
+// v6.9 — teste por dias de uso (regra 62): contador empresas_uso/{empresaId}
+// Escritos para o firestore.rules v6.9 (linhagem do console: administração por fxRaiz/fxAdmin, sem equipe_fenix).
+// NÃO FORAM EXECUTADOS por quem montou o pacote (sem emulador no ambiente): rode npm test no seu computador.
+// Modelo: { diasUsados: número, ultimoUso: hora do servidor | null }. 15 dias de uso, teto de 45 dias corridos
+// desde o testeInicio, dia pelo horário de Brasília.
+// =====================================================================
+const usoDoc = (campos) => semRegras((db) => setDoc(doc(db, "empresas_uso/e1"), campos));
+const usoRef = (ctx) => doc(ctx, "empresas_uso/e1");
+// Administrador gravado no arquivo da administração (fxAdmin), além dos três e-mails raiz.
+const adminFx = (email) => semRegras((db) => setDoc(doc(db, "dados_pessoais/_fenix_equipe/admins/" + email), { dados: { ativo: true, vinculadoA: RAIZ1 } }));
+
+// ---------- criação da empresa e do contador ----------
+test("v6.9 empresa: o administrador (fxAdmin) altera SÓ o testeInicio", async () => {
+  await adminFx("adm@x.com"); await estado({ testeInicio: dias(-10) });
+  await assertSucceeds(updateDoc(doc(comEmail("a1", "adm@x.com"), "empresas/e1"), { testeInicio: serverTimestamp() }));
+});
+test("v6.9 empresa: o administrador NÃO altera a licença (só pelo console)", async () => {
+  await adminFx("adm@x.com"); await estado({ testeInicio: dias(-10) });
+  await assertFails(updateDoc(doc(comEmail("a1", "adm@x.com"), "empresas/e1"), { licenca: "definitiva" }));
+});
+test("v6.9 empresa: o dono NÃO altera o testeInicio", async () => {
+  await estado({ testeInicio: dias(-10) });
+  await assertFails(updateDoc(doc(como("dono1"), "empresas/e1"), { testeInicio: serverTimestamp() }));
+});
+test("v6.9 uso: criar com menos dias que os dias corridos já passados é NEGADO", async () => {
+  await estado({ testeInicio: dias(-5) });
+  await assertFails(setDoc(usoRef(como("tec1")), { diasUsados: 1, ultimoUso: serverTimestamp() }));
+});
+test("v6.9 uso: criar com os dias corridos já passados (6 no sexto dia) é permitido", async () => {
+  await estado({ testeInicio: dias(-5) });
+  await assertSucceeds(setDoc(usoRef(como("tec1")), { diasUsados: 6, ultimoUso: serverTimestamp() }));
+});
+test("v6.9 uso: criar com ultimoUso que não é a hora do servidor é NEGADO", async () => {
+  await estado({ testeInicio: dias(-5) });
+  await assertFails(setDoc(usoRef(como("tec1")), { diasUsados: 6, ultimoUso: dias(-3) }));
+});
+test("v6.9 uso: criar com campo extra é NEGADO", async () => {
+  await estado({ testeInicio: dias(-5) });
+  await assertFails(setDoc(usoRef(como("tec1")), { diasUsados: 6, ultimoUso: serverTimestamp(), extra: 1 }));
+});
+
+// ---------- soma diária ----------
+test("v6.9 uso: somar 1 em dia novo é permitido", async () => {
+  await estado({ testeInicio: dias(-3) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-1) });
+  await assertSucceeds(updateDoc(usoRef(como("tec1")), { diasUsados: 4, ultimoUso: serverTimestamp() }));
+});
+test("v6.9 uso: somar 1 no mesmo dia é NEGADO", async () => {
+  await estado({ testeInicio: dias(-3) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(0) });
+  await assertFails(updateDoc(usoRef(como("tec1")), { diasUsados: 4, ultimoUso: serverTimestamp() }));
+});
+test("v6.9 uso: somar 2 de uma vez é NEGADO", async () => {
+  await estado({ testeInicio: dias(-3) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-1) });
+  await assertFails(updateDoc(usoRef(como("tec1")), { diasUsados: 5, ultimoUso: serverTimestamp() }));
+});
+test("v6.9 uso: o cliente NÃO zera nem diminui o contador", async () => {
+  await estado({ testeInicio: dias(-3) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-1) });
+  await assertFails(updateDoc(usoRef(como("tec1")), { diasUsados: 0, ultimoUso: serverTimestamp() }));
+});
+test("v6.9 uso: o cliente NÃO apaga o contador", async () => {
+  await estado({ testeInicio: dias(-3) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-1) });
+  await assertFails(deleteDoc(usoRef(como("tec1"))));
+});
+test("v6.9 uso: depois de reiniciado (0 e ultimoUso nulo), somar 1 é permitido", async () => {
+  await estado({ testeInicio: dias(0) }); await usoDoc({ diasUsados: 0, ultimoUso: null });
+  await assertSucceeds(updateDoc(usoRef(como("tec1")), { diasUsados: 1, ultimoUso: serverTimestamp() }));
+});
+
+// ---------- leitura e administração do contador ----------
+test("v6.9 uso: membro da empresa lê o contador", async () => {
+  await estado({ testeInicio: dias(-3) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-1) });
+  await assertSucceeds(getDoc(usoRef(como("tec1"))));
+});
+test("v6.9 uso: logado de outra empresa NÃO lê nem grava o contador", async () => {
+  await estado({ testeInicio: dias(-3) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-1) });
+  await assertFails(getDoc(usoRef(como("dono2"))));
+  await assertFails(updateDoc(usoRef(como("dono2")), { diasUsados: 4, ultimoUso: serverTimestamp() }));
+});
+test("v6.9 uso: anônimo NÃO lê o contador", async () => {
+  await usoDoc({ diasUsados: 3, ultimoUso: dias(-1) });
+  await assertFails(getDoc(usoRef(anonimo())));
+});
+test("v6.9 uso: administrador raiz reinicia o contador", async () => {
+  await estado({ testeInicio: dias(-10) }); await usoDoc({ diasUsados: 9, ultimoUso: dias(-1) });
+  await assertSucceeds(setDoc(usoRef(comEmail("r1", RAIZ1)), { diasUsados: 0, ultimoUso: null }));
+});
+test("v6.9 uso: administrador do arquivo (fxAdmin) reinicia o contador", async () => {
+  await adminFx("adm@x.com"); await estado({ testeInicio: dias(-10) }); await usoDoc({ diasUsados: 9, ultimoUso: dias(-1) });
+  await assertSucceeds(setDoc(usoRef(comEmail("a1", "adm@x.com")), { diasUsados: 0, ultimoUso: null }));
+});
+test("v6.9 uso: e-mail verificado que NÃO é administrador não altera o contador", async () => {
+  await estado({ testeInicio: dias(-10) }); await usoDoc({ diasUsados: 9, ultimoUso: dias(-1) });
+  await assertFails(setDoc(usoRef(comEmail("u1", "qualquer@x.com")), { diasUsados: 0, ultimoUso: null }));
+});
+
+// ---------- gravação conforme os dias de uso e o teto ----------
+test("v6.9 grava: 15º dia de uso (14 usados até ontem) → permitido", async () => {
+  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 14, ultimoUso: dias(-1) });
+  await assertSucceeds(gravarMaterial());
+});
+test("v6.9 grava: 15 dias de uso já contados hoje → permitido (vários acessos no mesmo dia)", async () => {
+  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(0) });
+  await assertSucceeds(gravarMaterial());
+});
+test("v6.9 grava: 16º dia de uso (15 usados até ontem) → NEGADO", async () => {
+  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
+  await assertFails(gravarMaterial());
+});
+test("v6.9 grava: 16º dia de uso ainda LÊ", async () => {
+  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
+  await assertSucceeds(getDoc(doc(como("tec1"), "empresas/e1/materiais/m1")));
+});
+test("v6.9 grava: 16º dia de uso NÃO apaga", async () => {
+  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
+  await assertFails(deleteDoc(doc(como("tec1"), "empresas/e1/materiais/m1")));
+});
+test("v6.9 grava: dias pulados não contam (poucos dias de uso em 30 dias corridos) → permitido", async () => {
+  await estado({ testeInicio: dias(-30) }); await usoDoc({ diasUsados: 4, ultimoUso: dias(-12) });
+  await assertSucceeds(gravarMaterial());
+});
+test("v6.9 grava: teto de 45 dias corridos, 45º dia corrido ainda vale", async () => {
+  await estado({ testeInicio: dias(-44) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-30) });
+  await assertSucceeds(gravarMaterial());
+});
+test("v6.9 grava: teto de 45 dias corridos, 46º dia corrido → NEGADO mesmo com poucos dias de uso", async () => {
+  await estado({ testeInicio: dias(-45) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-30) });
+  await assertFails(gravarMaterial());
+});
+test("v6.9 grava: app alterado que nunca registra o uso fica preso ao teto de 45 dias", async () => {
+  await estado({ testeInicio: dias(-60) });
+  await assertFails(gravarMaterial());
+});
+test("v6.9 grava: sem contador, dias corridos: 14 dias → permitido; 20 → NEGADO", async () => {
+  await estado({ testeInicio: dias(-14) }); await assertSucceeds(gravarMaterial());
+  await estado({ testeInicio: dias(-20) }); await assertFails(gravarMaterial());
+});
+test("v6.9 grava: empresa antiga sem testeInicio continua liberada (até carimbar)", async () => {
+  await assertSucceeds(gravarMaterial());
+});
+test("v6.9 grava: contador de teste anterior (ultimoUso antes do testeInicio) é ignorado", async () => {
+  await estado({ testeInicio: dias(-2) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-10) });
+  await assertSucceeds(gravarMaterial());
+});
+test("v6.9 grava: licença definitiva com contador esgotado → permitido", async () => {
+  await estado({ testeInicio: dias(-100), licenca: "definitiva" }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
+  await assertSucceeds(gravarMaterial());
+});
+test("v6.9 grava: licença por tempo válida com contador esgotado → permitido", async () => {
+  await estado({ testeInicio: dias(-100), licenca: "tempo", licencaAte: dias(10) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
+  await assertSucceeds(gravarMaterial());
+});
+test("v6.9 grava: licença por tempo vencida e teste esgotado → NEGADO", async () => {
+  await estado({ testeInicio: dias(-100), licenca: "tempo", licencaAte: dias(-1) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
+  await assertFails(gravarMaterial());
+});
+test("v6.9 grava: depois de reiniciado pelo administrador, grava de novo", async () => {
+  await estado({ testeInicio: dias(0) }); await usoDoc({ diasUsados: 0, ultimoUso: null });
+  await assertSucceeds(gravarMaterial());
+});
+
+// ---------- as outras gravações também seguem o teste ----------
+test("v6.9 pessoas_fisicas: 16º dia de uso NEGA gravar", async () => {
+  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
+  await assertFails(setDoc(doc(como("tec1"), "pessoas_fisicas/11111111111"), { nome: "Z" }));
+});
+test("v6.9 pessoas_fisicas: teste em dia grava", async () => {
+  await estado({ testeInicio: dias(-3) });
+  await assertSucceeds(setDoc(doc(como("tec1"), "pessoas_fisicas/11111111111"), { nome: "Z" }));
+});
+test("v6.9 dados_pessoais: 16º dia de uso NEGA gravar, mas o 'relogio' grava", async () => {
+  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
+  await assertFails(setDoc(doc(como("tec1"), "dados_pessoais/tec1/gestor/t9"), { titulo: "x" }));
+  await assertSucceeds(setDoc(doc(como("tec1"), "dados_pessoais/tec1/gestor/relogio"), { t: 1 }));
+});
+test("v6.9 dados_pessoais: usuário sem empresa grava normalmente", async () => {
+  await assertSucceeds(setDoc(doc(como("solo1"), "dados_pessoais/solo1/gestor/t1"), { titulo: "x" }));
+});
+test("v6.9 bairros da empresa: 16º dia de uso NEGA gravar", async () => {
+  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
+  await assertFails(setDoc(doc(como("tec1"), "empresas/e1/cidades/2800308/bairros/b1"), { nome: "Centro" }));
+});

@@ -1,4 +1,4 @@
-Testes das regras do Firestore (biblioteca Fênix v6.7)
+Testes das regras do Firestore (biblioteca Fênix v7.0)
 
 Para que serve: conferir, no seu computador, se o firestore.rules faz o que o livro promete (regras 46 e 58), ANTES de publicar no console. Não toca no banco real: usa o emulador local (projeto "demo-fenix").
 
@@ -24,3 +24,7 @@ Novo na v6.1: casos das salas online (regra 80) no fim de teste-regras.mjs (seç
 Novo na v6.5: casos da mescla (reforços v5.9, administração raiz, Controle de Compras, catálogo, Laudos Técnicos e regra final) no fim de teste-regras.mjs. NÃO foram executados por mim (sem emulador): rode npm install e npm test no seu computador e só publique se todos passarem.
 
 Novo na v6.6: casos da hierarquia (4 e-mails raiz, Supremo, criadoPor, administrador só remove os auxiliares que criou) no fim de teste-regras.mjs. NÃO foram executados por quem montou o pacote (sem emulador no ambiente): rode npm test no seu computador antes de publicar.
+
+Novo na v6.9: 40 casos do teste por dias de uso (coleção empresas_uso, regra 62: 15 dias de uso, teto de 45 dias corridos) no fim de teste-regras.mjs (seção v6.9): criar e somar o contador, administração (fxRaiz e fxAdmin), 15º e 16º dia de uso, teto, app que não registra o uso, empresa antiga, licenças, pessoas, dados pessoais e bairros. Foram escritos para o firestore.rules do console (v6.8 + v6.9), que NÃO tem equipe_fenix, salas, reservas, laudos nem os níveis comercial e suporte: pelo menos 81 dos 233 testes do arquivo cobrem esses blocos e vão falhar com ele (ver MD/fenix-v6.9-pendencias.md, item 4). NÃO foram executados por quem montou o pacote (sem emulador no ambiente): rode npm install e npm test no seu computador e só publique se os casos da v6.9 passarem.
+
+Novo na v7.0: nenhum caso novo; o firestore.rules da v7.0 tem as mesmas regras da v6.9. Os blocos config_apps, audiencia_acessos e assinantes_nuvem (e a função appSoAssinante) já estavam no arquivo do console v6.8 e NÃO têm testes neste arquivo: o roteiro do Playground em Firebase-para-Autonomo-v1.8.md (11 casos) cobre o app Autônomo x CLT.
