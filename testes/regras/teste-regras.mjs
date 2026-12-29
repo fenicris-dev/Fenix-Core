@@ -477,183 +477,72 @@ test("v6.6 fx: só o Supremo apaga administrador do arquivo fx", async () => {
 });
 
 // =====================================================================
-// v6.9 — teste por dias de uso (regra 62): contador empresas_uso/{empresaId}
-// Escritos para o firestore.rules v6.9 (linhagem do console: administração por fxRaiz/fxAdmin, sem equipe_fenix).
-// NÃO FORAM EXECUTADOS por quem montou o pacote (sem emulador no ambiente): rode npm test no seu computador.
-// Modelo: { diasUsados: número, ultimoUso: hora do servidor | null }. 15 dias de uso, teto de 45 dias corridos
-// desde o testeInicio, dia pelo horário de Brasília.
+// v6.9 — assinantes da nuvem, config_apps e audiência (regras 86 a 88)
+// Escritos a partir do Guia de envio v1.7; ainda NÃO foram executados (o emulador não rodou no ambiente de criação).
 // =====================================================================
-const usoDoc = (campos) => semRegras((db) => setDoc(doc(db, "empresas_uso/e1"), campos));
-const usoRef = (ctx) => doc(ctx, "empresas_uso/e1");
-// Administrador gravado no arquivo da administração (fxAdmin), além dos três e-mails raiz.
-const adminFx = (email) => semRegras((db) => setDoc(doc(db, "dados_pessoais/_fenix_equipe/admins/" + email), { dados: { ativo: true, vinculadoA: RAIZ1 } }));
-
-// ---------- criação da empresa e do contador ----------
-test("v6.9 empresa: o administrador (fxAdmin) altera SÓ o testeInicio", async () => {
-  await adminFx("adm@x.com"); await estado({ testeInicio: dias(-10) });
-  await assertSucceeds(updateDoc(doc(comEmail("a1", "adm@x.com"), "empresas/e1"), { testeInicio: serverTimestamp() }));
+const APP_ASS = "fenix-autonomo-x-clt";
+const assinar = (email, campos) => semRegras((db) => setDoc(doc(db, "assinantes_nuvem/" + email), { ativo: true, apps: ["*"], ...campos }));
+const dadosApp = (uid, id = "d1") => "dados_pessoais/" + uid + "/" + APP_ASS + "_simulacoes/" + id;
+test("v6.9 nuvem: assinante verificado grava e lê no app restrito", async () => {
+  await assinar("ass@x.com");
+  await assertSucceeds(setDoc(doc(comEmail("u1", "ass@x.com"), dadosApp("u1")), { v: 1 }));
+  await assertSucceeds(getDoc(doc(comEmail("u1", "ass@x.com"), dadosApp("u1"))));
 });
-test("v6.9 empresa: o administrador NÃO altera a licença (só pelo console)", async () => {
-  await adminFx("adm@x.com"); await estado({ testeInicio: dias(-10) });
-  await assertFails(updateDoc(doc(comEmail("a1", "adm@x.com"), "empresas/e1"), { licenca: "definitiva" }));
+test("v6.9 nuvem: assinante com apps só do app certo → permitido", async () => { await assinar("ass@x.com", { apps: [APP_ASS] }); await assertSucceeds(setDoc(doc(comEmail("u1", "ass@x.com"), dadosApp("u1")), { v: 1 })); });
+test("v6.9 nuvem: assinante de OUTRO app → NEGADO", async () => { await assinar("ass@x.com", { apps: ["outro-app"] }); await assertFails(setDoc(doc(comEmail("u1", "ass@x.com"), dadosApp("u1")), { v: 1 })); });
+test("v6.9 nuvem: sem documento de assinante → NEGADO", () => assertFails(setDoc(doc(comEmail("u1", "sem@x.com"), dadosApp("u1")), { v: 1 })));
+test("v6.9 nuvem: assinatura inativa → NEGADO", async () => { await assinar("ass@x.com", { ativo: false }); await assertFails(setDoc(doc(comEmail("u1", "ass@x.com"), dadosApp("u1")), { v: 1 })); });
+test("v6.9 nuvem: assinatura vencida → NEGADO", async () => { await assinar("ass@x.com", { ate: dias(-1) }); await assertFails(setDoc(doc(comEmail("u1", "ass@x.com"), dadosApp("u1")), { v: 1 })); });
+test("v6.9 nuvem: assinatura com prazo futuro → permitido", async () => { await assinar("ass@x.com", { ate: dias(30) }); await assertSucceeds(setDoc(doc(comEmail("u1", "ass@x.com"), dadosApp("u1")), { v: 1 })); });
+test("v6.9 nuvem: e-mail NÃO verificado → NEGADO", async () => { await assinar("ass@x.com"); await assertFails(setDoc(doc(comEmail("u1", "ass@x.com", false), dadosApp("u1")), { v: 1 })); });
+test("v6.9 nuvem: anônimo → NEGADO", () => assertFails(setDoc(doc(anonimo(), dadosApp("u1")), { v: 1 })));
+test("v6.9 nuvem: assinante NÃO grava no uid de outra pessoa", async () => { await assinar("ass@x.com"); await assertFails(setDoc(doc(comEmail("u1", "ass@x.com"), dadosApp("u2")), { v: 1 })); });
+test("v6.9 nuvem: leitura também exige assinatura", async () => {
+  await semRegras((db) => setDoc(doc(db, dadosApp("u1")), { v: 1 }));
+  await assertFails(getDoc(doc(comEmail("u1", "sem@x.com"), dadosApp("u1"))));
 });
-test("v6.9 empresa: o dono NÃO altera o testeInicio", async () => {
-  await estado({ testeInicio: dias(-10) });
-  await assertFails(updateDoc(doc(como("dono1"), "empresas/e1"), { testeInicio: serverTimestamp() }));
+test("v6.9 nuvem: outros apps continuam livres (não são só de assinantes)", () => assertSucceeds(setDoc(doc(como("uA"), "dados_pessoais/uA/gestor/t9"), { v: 1 })));
+test("v6.9 assinantes: a pessoa lê só o próprio documento", async () => {
+  await assinar("ass@x.com");
+  await assertSucceeds(getDoc(doc(comEmail("u1", "ass@x.com"), "assinantes_nuvem/ass@x.com")));
+  await assertFails(getDoc(doc(comEmail("u2", "outro@x.com"), "assinantes_nuvem/ass@x.com")));
 });
-test("v6.9 uso: criar com menos dias que os dias corridos já passados é NEGADO", async () => {
-  await estado({ testeInicio: dias(-5) });
-  await assertFails(setDoc(usoRef(como("tec1")), { diasUsados: 1, ultimoUso: serverTimestamp() }));
+test("v6.9 assinantes: a pessoa NÃO se concede assinatura", () => assertFails(setDoc(doc(comEmail("u1", "ass@x.com"), "assinantes_nuvem/ass@x.com"), { ativo: true, apps: ["*"] })));
+test("v6.9 assinantes: administrador raiz concede, lista e revoga", async () => {
+  await assertSucceeds(setDoc(doc(comEmail("r1", RAIZ1), "assinantes_nuvem/n@x.com"), { ativo: true, apps: ["*"] }));
+  await assertSucceeds(getDocs(collection(comEmail("r1", RAIZ1), "assinantes_nuvem")));
+  await assertSucceeds(deleteDoc(doc(comEmail("r1", RAIZ1), "assinantes_nuvem/n@x.com")));
 });
-test("v6.9 uso: criar com os dias corridos já passados (6 no sexto dia) é permitido", async () => {
-  await estado({ testeInicio: dias(-5) });
-  await assertSucceeds(setDoc(usoRef(como("tec1")), { diasUsados: 6, ultimoUso: serverTimestamp() }));
+test("v6.9 assinantes: listar é NEGADO para quem não é da equipe", () => assertFails(getDocs(collection(comEmail("u1", "ass@x.com"), "assinantes_nuvem"))));
+test("v6.9 assinantes: ativo precisa ser verdadeiro/falso", () => assertFails(setDoc(doc(comEmail("r1", RAIZ1), "assinantes_nuvem/n@x.com"), { ativo: "sim", apps: ["*"] })));
+test("v6.9 config_apps: leitura pública; só a equipe grava", async () => {
+  await assertSucceeds(setDoc(doc(comEmail("r1", RAIZ1), "config_apps/_todos"), { trialDias: 15 }));
+  await assertSucceeds(getDoc(doc(anonimo(), "config_apps/_todos")));
+  await assertFails(setDoc(doc(como("u1"), "config_apps/_todos"), { trialDias: 1 }));
+  await assertFails(setDoc(doc(anonimo(), "config_apps/" + APP_ASS), { trialDias: 1 }));
 });
-test("v6.9 uso: criar com ultimoUso que não é a hora do servidor é NEGADO", async () => {
-  await estado({ testeInicio: dias(-5) });
-  await assertFails(setDoc(usoRef(como("tec1")), { diasUsados: 6, ultimoUso: dias(-3) }));
+test("v6.9 config_apps: não verificado não grava", () => assertFails(setDoc(doc(comEmail("r1", RAIZ1, false), "config_apps/_todos"), { trialDias: 1 })));
+const aud = (uid, extra) => ({ app: APP_ASS, uf: "SE", cidade: "Aracaju", uid, versao: "1.7", ts: serverTimestamp(), ...extra });
+test("v6.9 audiência: a pessoa grava o próprio registro (conta anônima serve)", () => assertSucceeds(setDoc(doc(como("anon1"), "audiencia_acessos/anon1__" + APP_ASS), aud("anon1"))));
+test("v6.9 audiência: id diferente de uid__app → NEGADO", () => assertFails(setDoc(doc(como("anon1"), "audiencia_acessos/outro__" + APP_ASS), aud("anon1"))));
+test("v6.9 audiência: gravar em nome de outro uid → NEGADO", () => assertFails(setDoc(doc(como("anon1"), "audiencia_acessos/anon2__" + APP_ASS), aud("anon2"))));
+test("v6.9 audiência: UF inválida → NEGADO", () => assertFails(setDoc(doc(como("anon1"), "audiencia_acessos/anon1__" + APP_ASS), aud("anon1", { uf: "sergipe" }))));
+test("v6.9 audiência: campo extra (e-mail) → NEGADO", () => assertFails(setDoc(doc(como("anon1"), "audiencia_acessos/anon1__" + APP_ASS), aud("anon1", { email: "a@x.com" }))));
+test("v6.9 audiência: sem login → NEGADO", () => assertFails(setDoc(doc(anonimo(), "audiencia_acessos/x__" + APP_ASS), aud("x"))));
+test("v6.9 audiência: só a equipe lê", async () => {
+  await semRegras((db) => setDoc(doc(db, "audiencia_acessos/anon1__" + APP_ASS), { app: APP_ASS, uf: "SE", cidade: "", uid: "anon1" }));
+  await assertSucceeds(getDoc(doc(comEmail("r1", RAIZ1), "audiencia_acessos/anon1__" + APP_ASS)));
+  await assertFails(getDoc(doc(como("anon1"), "audiencia_acessos/anon1__" + APP_ASS)));
 });
-test("v6.9 uso: criar com campo extra é NEGADO", async () => {
-  await estado({ testeInicio: dias(-5) });
-  await assertFails(setDoc(usoRef(como("tec1")), { diasUsados: 6, ultimoUso: serverTimestamp(), extra: 1 }));
+test("v6.9 audiência: a pessoa apaga o próprio registro e não o alheio", async () => {
+  await semRegras(async (db) => { await setDoc(doc(db, "audiencia_acessos/anon1__" + APP_ASS), { app: APP_ASS, uf: "SE", cidade: "", uid: "anon1" }); await setDoc(doc(db, "audiencia_acessos/anon2__" + APP_ASS), { app: APP_ASS, uf: "SE", cidade: "", uid: "anon2" }); });
+  await assertSucceeds(deleteDoc(doc(como("anon1"), "audiencia_acessos/anon1__" + APP_ASS)));
+  await assertFails(deleteDoc(doc(como("anon1"), "audiencia_acessos/anon2__" + APP_ASS)));
 });
-
-// ---------- soma diária ----------
-test("v6.9 uso: somar 1 em dia novo é permitido", async () => {
-  await estado({ testeInicio: dias(-3) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-1) });
-  await assertSucceeds(updateDoc(usoRef(como("tec1")), { diasUsados: 4, ultimoUso: serverTimestamp() }));
+test("v6.9 assinantes: comercial da equipe concede; suporte NÃO", async () => {
+  await equipe("com@x.com", "comercial"); await equipe("sup@x.com", "suporte");
+  await assertSucceeds(setDoc(doc(comEmail("c1", "com@x.com"), "assinantes_nuvem/n@x.com"), { ativo: true, apps: ["*"] }));
+  await assertFails(setDoc(doc(comEmail("s1", "sup@x.com"), "assinantes_nuvem/n@x.com"), { ativo: true, apps: ["*"] }));
 });
-test("v6.9 uso: somar 1 no mesmo dia é NEGADO", async () => {
-  await estado({ testeInicio: dias(-3) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(0) });
-  await assertFails(updateDoc(usoRef(como("tec1")), { diasUsados: 4, ultimoUso: serverTimestamp() }));
-});
-test("v6.9 uso: somar 2 de uma vez é NEGADO", async () => {
-  await estado({ testeInicio: dias(-3) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-1) });
-  await assertFails(updateDoc(usoRef(como("tec1")), { diasUsados: 5, ultimoUso: serverTimestamp() }));
-});
-test("v6.9 uso: o cliente NÃO zera nem diminui o contador", async () => {
-  await estado({ testeInicio: dias(-3) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-1) });
-  await assertFails(updateDoc(usoRef(como("tec1")), { diasUsados: 0, ultimoUso: serverTimestamp() }));
-});
-test("v6.9 uso: o cliente NÃO apaga o contador", async () => {
-  await estado({ testeInicio: dias(-3) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-1) });
-  await assertFails(deleteDoc(usoRef(como("tec1"))));
-});
-test("v6.9 uso: depois de reiniciado (0 e ultimoUso nulo), somar 1 é permitido", async () => {
-  await estado({ testeInicio: dias(0) }); await usoDoc({ diasUsados: 0, ultimoUso: null });
-  await assertSucceeds(updateDoc(usoRef(como("tec1")), { diasUsados: 1, ultimoUso: serverTimestamp() }));
-});
-
-// ---------- leitura e administração do contador ----------
-test("v6.9 uso: membro da empresa lê o contador", async () => {
-  await estado({ testeInicio: dias(-3) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-1) });
-  await assertSucceeds(getDoc(usoRef(como("tec1"))));
-});
-test("v6.9 uso: logado de outra empresa NÃO lê nem grava o contador", async () => {
-  await estado({ testeInicio: dias(-3) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-1) });
-  await assertFails(getDoc(usoRef(como("dono2"))));
-  await assertFails(updateDoc(usoRef(como("dono2")), { diasUsados: 4, ultimoUso: serverTimestamp() }));
-});
-test("v6.9 uso: anônimo NÃO lê o contador", async () => {
-  await usoDoc({ diasUsados: 3, ultimoUso: dias(-1) });
-  await assertFails(getDoc(usoRef(anonimo())));
-});
-test("v6.9 uso: administrador raiz reinicia o contador", async () => {
-  await estado({ testeInicio: dias(-10) }); await usoDoc({ diasUsados: 9, ultimoUso: dias(-1) });
-  await assertSucceeds(setDoc(usoRef(comEmail("r1", RAIZ1)), { diasUsados: 0, ultimoUso: null }));
-});
-test("v6.9 uso: administrador do arquivo (fxAdmin) reinicia o contador", async () => {
-  await adminFx("adm@x.com"); await estado({ testeInicio: dias(-10) }); await usoDoc({ diasUsados: 9, ultimoUso: dias(-1) });
-  await assertSucceeds(setDoc(usoRef(comEmail("a1", "adm@x.com")), { diasUsados: 0, ultimoUso: null }));
-});
-test("v6.9 uso: e-mail verificado que NÃO é administrador não altera o contador", async () => {
-  await estado({ testeInicio: dias(-10) }); await usoDoc({ diasUsados: 9, ultimoUso: dias(-1) });
-  await assertFails(setDoc(usoRef(comEmail("u1", "qualquer@x.com")), { diasUsados: 0, ultimoUso: null }));
-});
-
-// ---------- gravação conforme os dias de uso e o teto ----------
-test("v6.9 grava: 15º dia de uso (14 usados até ontem) → permitido", async () => {
-  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 14, ultimoUso: dias(-1) });
-  await assertSucceeds(gravarMaterial());
-});
-test("v6.9 grava: 15 dias de uso já contados hoje → permitido (vários acessos no mesmo dia)", async () => {
-  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(0) });
-  await assertSucceeds(gravarMaterial());
-});
-test("v6.9 grava: 16º dia de uso (15 usados até ontem) → NEGADO", async () => {
-  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
-  await assertFails(gravarMaterial());
-});
-test("v6.9 grava: 16º dia de uso ainda LÊ", async () => {
-  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
-  await assertSucceeds(getDoc(doc(como("tec1"), "empresas/e1/materiais/m1")));
-});
-test("v6.9 grava: 16º dia de uso NÃO apaga", async () => {
-  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
-  await assertFails(deleteDoc(doc(como("tec1"), "empresas/e1/materiais/m1")));
-});
-test("v6.9 grava: dias pulados não contam (poucos dias de uso em 30 dias corridos) → permitido", async () => {
-  await estado({ testeInicio: dias(-30) }); await usoDoc({ diasUsados: 4, ultimoUso: dias(-12) });
-  await assertSucceeds(gravarMaterial());
-});
-test("v6.9 grava: teto de 45 dias corridos, 45º dia corrido ainda vale", async () => {
-  await estado({ testeInicio: dias(-44) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-30) });
-  await assertSucceeds(gravarMaterial());
-});
-test("v6.9 grava: teto de 45 dias corridos, 46º dia corrido → NEGADO mesmo com poucos dias de uso", async () => {
-  await estado({ testeInicio: dias(-45) }); await usoDoc({ diasUsados: 3, ultimoUso: dias(-30) });
-  await assertFails(gravarMaterial());
-});
-test("v6.9 grava: app alterado que nunca registra o uso fica preso ao teto de 45 dias", async () => {
-  await estado({ testeInicio: dias(-60) });
-  await assertFails(gravarMaterial());
-});
-test("v6.9 grava: sem contador, dias corridos: 14 dias → permitido; 20 → NEGADO", async () => {
-  await estado({ testeInicio: dias(-14) }); await assertSucceeds(gravarMaterial());
-  await estado({ testeInicio: dias(-20) }); await assertFails(gravarMaterial());
-});
-test("v6.9 grava: empresa antiga sem testeInicio continua liberada (até carimbar)", async () => {
-  await assertSucceeds(gravarMaterial());
-});
-test("v6.9 grava: contador de teste anterior (ultimoUso antes do testeInicio) é ignorado", async () => {
-  await estado({ testeInicio: dias(-2) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-10) });
-  await assertSucceeds(gravarMaterial());
-});
-test("v6.9 grava: licença definitiva com contador esgotado → permitido", async () => {
-  await estado({ testeInicio: dias(-100), licenca: "definitiva" }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
-  await assertSucceeds(gravarMaterial());
-});
-test("v6.9 grava: licença por tempo válida com contador esgotado → permitido", async () => {
-  await estado({ testeInicio: dias(-100), licenca: "tempo", licencaAte: dias(10) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
-  await assertSucceeds(gravarMaterial());
-});
-test("v6.9 grava: licença por tempo vencida e teste esgotado → NEGADO", async () => {
-  await estado({ testeInicio: dias(-100), licenca: "tempo", licencaAte: dias(-1) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
-  await assertFails(gravarMaterial());
-});
-test("v6.9 grava: depois de reiniciado pelo administrador, grava de novo", async () => {
-  await estado({ testeInicio: dias(0) }); await usoDoc({ diasUsados: 0, ultimoUso: null });
-  await assertSucceeds(gravarMaterial());
-});
-
-// ---------- as outras gravações também seguem o teste ----------
-test("v6.9 pessoas_fisicas: 16º dia de uso NEGA gravar", async () => {
-  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
-  await assertFails(setDoc(doc(como("tec1"), "pessoas_fisicas/11111111111"), { nome: "Z" }));
-});
-test("v6.9 pessoas_fisicas: teste em dia grava", async () => {
-  await estado({ testeInicio: dias(-3) });
-  await assertSucceeds(setDoc(doc(como("tec1"), "pessoas_fisicas/11111111111"), { nome: "Z" }));
-});
-test("v6.9 dados_pessoais: 16º dia de uso NEGA gravar, mas o 'relogio' grava", async () => {
-  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
-  await assertFails(setDoc(doc(como("tec1"), "dados_pessoais/tec1/gestor/t9"), { titulo: "x" }));
-  await assertSucceeds(setDoc(doc(como("tec1"), "dados_pessoais/tec1/gestor/relogio"), { t: 1 }));
-});
-test("v6.9 dados_pessoais: usuário sem empresa grava normalmente", async () => {
-  await assertSucceeds(setDoc(doc(como("solo1"), "dados_pessoais/solo1/gestor/t1"), { titulo: "x" }));
-});
-test("v6.9 bairros da empresa: 16º dia de uso NEGA gravar", async () => {
-  await estado({ testeInicio: dias(-20) }); await usoDoc({ diasUsados: 15, ultimoUso: dias(-1) });
-  await assertFails(setDoc(doc(como("tec1"), "empresas/e1/cidades/2800308/bairros/b1"), { nome: "Centro" }));
-});
+test("v6.9 config_apps: comercial NÃO grava (só administrador)", async () => { await equipe("com@x.com", "comercial"); await assertFails(setDoc(doc(comEmail("c1", "com@x.com"), "config_apps/_todos"), { trialDias: 1 })); });
+test("v6.9 nuvem: administrador da equipe lê e grava no app restrito sem assinar", async () => { await equipe("adm@x.com", "admin"); await assertSucceeds(setDoc(doc(comEmail("a1", "adm@x.com"), dadosApp("a1")), { v: 1 })); });
