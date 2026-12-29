@@ -1,4 +1,4 @@
-# GUIA DA BIBLIOTECA FÊNIX (v6.9)
+# GUIA DA BIBLIOTECA FÊNIX (v7.0)
 
 Este guia explica, em português claro, tudo o que existe na biblioteca Fênix: o que cada função do Fênix Core faz e para que serve cada regra do Livro das Regras. Ele também funciona como o **Changelog da biblioteca** (Parte 4). Acompanha todo pacote novo e é atualizado a cada versão, junto com o livro, o core, os templates e os documentos legais, que andam sempre com o mesmo número (regra 7).
 
@@ -9,7 +9,7 @@ Endereço base de tudo: https://fenicris-dev.github.io/Fenix-Core/
 | Arquivo | Onde fica | Para que serve |
 |----------------------------------------|------------------|------------------------------------------|
 | `fenix-core.js` | raiz | Biblioteca de funções que todo app carrega (módulo ES, exporta `FenixCore`). |
-| `versao.json` | raiz | Arquivo pequeno com a versão publicada do core e do livro (`{"core":"6.9","livro":"6.9"}`). O selo dos apps (regra 61) o consulta para avisar que existe core novo. Entra em todo pacote. |
+| `versao.json` | raiz | Arquivo pequeno com a versão publicada do core e do livro (`{"core":"7.0","livro":"7.0"}`). O selo dos apps (regra 61) o consulta para avisar que existe core novo. Entra em todo pacote. |
 | `index.html` | raiz | Painel da biblioteca: testa cada endereço oficial, confere se tudo está na mesma versão e roda testes ao vivo de CNPJ e CEP. |
 | `admin/fenix-admin.html` | pasta `admin/` | Painel administrativo (v4.9): clientes, licenças e equipe Fênix, com login Google. Só a equipe entra; as regras do Firestore conferem o nível. Não vai dentro de app. |
 | `fenix-admin.html` | raiz | Só um redirecionamento para `admin/fenix-admin.html` (v5.7), para os favoritos antigos. Transitório: pode ser apagado quando não for mais necessário. |
@@ -567,6 +567,7 @@ Trazidos do app Autônomo x CLT v1.7 (Guia de envio). O Guia de envio foi a úni
 - **Regra 86:** nuvem só para assinantes: em app restrito, a nuvem exige `assinantes_nuvem` ativo e e-mail verificado; quem não assina usa só o aparelho. A trava real é a do servidor.
 - **Regra 87:** região opcional, com consentimento e opção de apagar; guarda só app, UF, cidade e versão; só a equipe lê, em números somados.
 - **Regra 88:** comercial da Fênix no teste (1 vez por dia), portão diário (desligado por padrão), patrocínio por cidade, UF e Brasil, tudo em `config_apps`, com YouTube só pelo `youtube-nocookie` e link só https.
+- **Regra 89:** app pessoal gratuito, sem empresa, ganha bloco próprio no `firestore.rules` (só o dono; formato validado) e a coleção dele sai do bloco genérico; sem isso o app não grava, porque o genérico exige licença de empresa.
 - **Ajustes v6.9 nas regras 46, 58, 62, 72 e 77:** publicar a v25 só depois de criar os assinantes; a licença cria a assinatura; o prazo do teste é configurável; a conferência de entrega ganha 3 itens; `motivoSemNuvem`.
 - **Exceção à regra 77:** o app tem a sua tela "Onde guardar" em vez da pergunta "aparelho ou nuvem da Fênix".
 - **Hoje:** só o Fênix | Cofre Digital. Os demais apps seguem a regra 77.
@@ -640,6 +641,7 @@ O bloco `match /salas/{codigo}` fica no fim do `firestore.rules`, dentro de `mat
 Cada linha diz o que mudou e o que isso exige dos apps. As versões v1.x e v2.x do core vieram antes do livro atual; as versões v3.x são niveladas entre livro, core, templates e documentos legais.
 
 ### Versões v3.x (niveladas)
+- **v7.0**: `firestore.rules` v26 com o bloco do app Datas e Lembretes (regra 89): só o dono, `registro__` com tipo e nome validados e `dispositivo__`, sem exigir licença de empresa, mais leitura e exclusão do caminho antigo `users/{uid}`; o bloco genérico de `dados_pessoais` exclui a coleção `datas-lembretes`. Core: só sobe a versão (sem função nova). Apps: o Datas e Lembretes volta a gravar; os outros não mudam. Biblioteca: comparar com o console e publicar pela regra 46. Regras escritas a partir do arquivo do app e não testadas no emulador.
 - **v6.9**: trazido do Guia de envio v1.7 do app Autônomo x CLT: assinantes da nuvem, configuração remota (prazo do teste, comercial, portão diário desligado por padrão, patrocínio por cidade, UF e Brasil), audiência por região com consentimento e aba Nuvem e apps no painel (regras 86 a 88; ajustes nas regras 46, 58, 62, 72 e 77). `firestore.rules` v25 com `assinantes_nuvem`, `config_apps`, `audiencia_acessos` e `appSoAssinante` (escritas a partir do Guia, sem as regras v25 do console). Core: só acréscimos. Apps: não exige ação. Biblioteca: criar os assinantes, comparar e PUBLICAR as regras pela regra 46; Termos e Política ganham anexos (rascunho, sem revisão de advogado).
 - **v6.8**: Ficha de funções (regra 83, letras A a S e marcador `fenix-ficha-off`), consultas por API (regra 84) e endereço padrão (regra 85): três módulos novos no core (`funcoes`, `consultas`, `endereco`, seções 2.28 a 2.30), só acréscimos; sem mudança no `firestore.rules`. Apps: sem correção imediata; ao alterar um app, passar pela Ficha ampliada e usar as funções novas nos campos de CNPJ, ISBN e endereço. Testes: `testes/app/teste-consultas.mjs` (60 casos, com APIs simuladas).
 - **v6.7**: máscaras e validadores: 24 tipos novos de `data-mask`, `mascaras.validar`, `isbn10para13`, `isbn13para10`, `pixTipo`, CNPJ alfanumérico (`cnpjalfa`, `cpfcnpjalfa`); `valorLimpo` entende os tipos novos; só acréscimos no core; sem mudança no `firestore.rules`. Apps: NÃO exige ação; use nos campos novos (seção 2.13). Testes: `testes/app/teste-mascaras.mjs`.
