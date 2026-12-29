@@ -1,0 +1,132 @@
+import fs from "fs";
+let src = fs.readFileSync(process.argv[2], "utf8");
+src = src.replace(/^import \{[\s\S]*?\} from "[^"]+";$/gm, "");
+// armazenamento falso
+const mem = {};
+const store = new Map();
+const stubs = `
+const __docs = globalThis.__docs;
+const doc = (db, ...p) => { if (db && db.__col && !p.length) { const id = "id" + Math.random().toString(36).slice(2,8); return { __path: db.__col + "/" + id, id }; } return ({ __path: p.join("/"), id: p[p.length-1], __col: p.length%2===1 }); };
+const collection = (db, ...p) => ({ __col: p.join("/") });
+const serverTimestamp = () => ({ seconds: Math.floor(Date.now()/1000) });
+const getDoc = async (r) => { if (globalThis.__off) throw new Error("offline"); const d = __docs.get(r.__path); return { exists: () => !!d, data: () => d ? JSON.parse(JSON.stringify(d), (k,v)=>v) : undefined, id: r.id }; };
+const getDocs = async (c) => { const out=[]; for (const [k,v] of __docs) if (k.startsWith(c.__col+"/") && k.split("/").length===c.__col.split("/").length+1) out.push({ id:k.split("/").pop(), data:()=>JSON.parse(JSON.stringify(v)), ref:{__path:k} }); return { docs: out }; };
+const merge = (a,b)=>{ const o={...a}; for (const k in b){ if (b[k] && typeof b[k]==="object" && !(b[k] instanceof Date) && b[k].seconds===undefined && o[k] && typeof o[k]==="object") o[k]=merge(o[k],b[k]); else o[k]=b[k]; } return o; };
+const setDoc = async (r, v, o) => { __docs.set(r.__path, o && o.merge ? merge(__docs.get(r.__path)||{}, v) : v); };
+const updateDoc = async (r, v) => { __docs.set(r.__path, merge(__docs.get(r.__path)||{}, v)); };
+const deleteDoc = async (r) => { __docs.delete(r.__path); };
+const writeBatch = () => { const ops=[]; return { set:(r,v,o)=>ops.push(()=>setDoc(r,v,o)), update:(r,v)=>ops.push(()=>updateDoc(r,v)), commit: async()=>{ for (const f of ops) await f(); } }; };
+const initializeApp=()=>({}), getApps=()=>[], getApp=()=>({}), getFirestore=()=>({}), query=()=>({}), where=()=>({}), orderBy=()=>({}), fsLimit=()=>({}), onSnapshot=()=>()=>{}, initializeFirestore=()=>({}), persistentLocalCache=()=>({}), persistentMultipleTabManager=()=>({}), getDocFromServer=getDoc;
+const getAuth=()=>({}), onAuthStateChanged=()=>{}, signInWithEmailAndPassword=()=>{}, createUserWithEmailAndPassword=()=>{}, signOut=()=>{}, GoogleAuthProvider=class{}, signInWithPopup=()=>{}, signInWithRedirect=()=>{}, getRedirectResult=()=>{}, sendPasswordResetEmail=()=>{}, EmailAuthProvider={}, reauthenticateWithCredential=()=>{}, deleteUser=()=>{};
+`;
+globalThis.__docs = store;
+const ls = {}; globalThis.localStorage = { getItem:k=>k in ls?ls[k]:null, setItem:(k,v)=>{ls[k]=String(v)}, removeItem:k=>{delete ls[k]} };
+globalThis.sessionStorage = { getItem:()=>null, setItem(){} };
+globalThis.location = { search: "?ind=abcdef0123", origin: "https://x.github.io", pathname: "/App/" };
+fs.writeFileSync("" + (await import("os")).tmpdir() + "/_fenix_v69_test.mjs", stubs + src);
+const { FenixCore: F } = await import("" + (await import("os")).tmpdir() + "/_fenix_v69_test.mjs?" + Date.now());
+let ok = 0, falhas = 0;
+const t = (nome, cond) => { if (cond) ok++; else { falhas++; console.log("FALHOU:", nome); } };
+const db = {};
+const A = F.assinantes, CR = F.configRemota, AU = F.audiencia, CO = F.comerciais;
+// ---- licença: prazo configurável ----
+const ini = new Date("2026-01-01T00:00:00Z"), dia = n => new Date(ini.getTime() + n * 86400000);
+t("acesso padrão 15 dias: dia 14 ok, dia 16 leitura", F.licenca.acesso({ licenca: "teste", testeInicio: ini }, dia(14)).modo !== "somente-leitura" && F.licenca.acesso({ licenca: "teste", testeInicio: ini }, dia(16)).modo === "somente-leitura");
+t("acesso com diasTeste 7", F.licenca.acesso({ licenca: "teste", testeInicio: ini }, dia(8), { diasTeste: 7 }).modo === "somente-leitura" && F.licenca.acesso({ licenca: "teste", testeInicio: ini }, dia(6), { diasTeste: 7 }).modo !== "somente-leitura");
+t("acesso com diasTeste 30", F.licenca.acesso({ licenca: "teste", testeInicio: ini }, dia(20), { diasTeste: 30 }).modo !== "somente-leitura");
+t("acesso 3º arg string (nome do app) não muda nada", F.licenca.acesso({ licenca: "teste", testeInicio: ini }, dia(16), "meu-app").modo === "somente-leitura");
+t("diasTeste inválido volta a 15", F.licenca.acesso({ licenca: "teste", testeInicio: ini }, dia(16), { diasTeste: 9999 }).modo === "somente-leitura");
+// ---- assinantes ----
+t("avaliar ativo '*'", A.avaliar({ ativo: true, apps: ["*"] }, "x"));
+t("avaliar app certo / errado", A.avaliar({ ativo: true, apps: ["x"] }, "x") && !A.avaliar({ ativo: true, apps: ["y"] }, "x"));
+t("avaliar inativo / vazio / nulo", !A.avaliar({ ativo: false, apps: ["*"] }, "x") && !A.avaliar({ ativo: true, apps: [] }, "x") && !A.avaliar(null, "x"));
+t("avaliar ate vencido e futuro", !A.avaliar({ ativo: true, apps: ["*"], ate: new Date(Date.now() - 1000) }, "x") && A.avaliar({ ativo: true, apps: ["*"], ate: new Date(Date.now() + 86400000) }, "x"));
+t("avaliar ate inválido nega", !A.avaliar({ ativo: true, apps: ["*"], ate: "lixo" }, "x"));
+await A.conceder(db, "  Ass@X.com ", { apps: ["app1"], nome: "Fulano", por: "Adm@x.com" });
+t("conceder grava em minúsculas", store.has("assinantes_nuvem/ass@x.com") && store.get("assinantes_nuvem/ass@x.com").concedidoPor === "adm@x.com");
+t("souAssinante verificado", await A.souAssinante(db, { email: "ass@x.com", emailVerified: true }, "app1"));
+t("souAssinante NÃO verificado", !(await A.souAssinante(db, { email: "ass@x.com", emailVerified: false }, "app1")));
+t("souAssinante outro app", !(await A.souAssinante(db, { email: "ass@x.com", emailVerified: true }, "app2")));
+t("souAssinante sem usuário", !(await A.souAssinante(db, null, "app1")));
+await A.revogar(db, "ass@x.com", "adm@x.com");
+t("revogar desativa", !(await A.souAssinante(db, { email: "ass@x.com", emailVerified: true }, "app1")));
+let erro = null; try { await A.conceder(db, "semarroba", {}); } catch (e) { erro = e; } t("conceder e-mail inválido", !!erro);
+t("listar", (await A.listar(db)).length === 1);
+// cache: rede cai -> usa último resultado
+await A.conceder(db, "c@x.com", { apps: ["*"] });
+t("souAssinante online", await A.souAssinante(db, { email: "c@x.com", emailVerified: true }, "app1"));
+globalThis.__off = true;
+t("souAssinante offline usa cache", await A.souAssinante(db, { email: "c@x.com", emailVerified: true }, "app1"));
+t("souAssinante offline sem cache nega", !(await A.souAssinante(db, { email: "nunca@x.com", emailVerified: true }, "app1")));
+globalThis.__off = false;
+// licença + assinatura
+store.set("empresas/e1", { donoEmail: "dono@x.com", nome: "Empresa 1", licenca: "teste" });
+const rr = await F.admin.clientes.definirLicencaComAssinatura(db, "e1", { tipo: "definitiva", obs: "", por: "adm@x.com" });
+t("definirLicencaComAssinatura definitiva concede", rr.assinante === true && A.avaliar(store.get("assinantes_nuvem/dono@x.com"), "qualquer"));
+await F.admin.clientes.definirLicencaComAssinatura(db, "e1", { tipo: "teste", por: "adm@x.com" });
+t("definirLicencaComAssinatura teste revoga", store.get("assinantes_nuvem/dono@x.com").ativo === false);
+// ---- configRemota ----
+const V = CR.validar;
+t("validar vazio = padrão", V({}).trialDias === 15 && V({}).portao.ativo === false && V(null).patrocinios.length === 0);
+t("trialDias limites", V({ trialDias: 0 }).trialDias === 15 && V({ trialDias: 400 }).trialDias === 15 && V({ trialDias: 30 }).trialDias === 30 && V({ trialDias: "7" }).trialDias === 7);
+t("portão segundos limites", V({ portao: { ativo: true, segundos: 2 } }).portao.segundos === 30 && V({ portao: { ativo: true, segundos: 45 } }).portao.segundos === 45 && V({ portao: { ativo: "sim" } }).portao.ativo === false);
+t("youtube só 11 caracteres", V({ comercialFenix: { ativo: true, youtube: "dQw4w9WgXcQ" } }).comercialFenix.youtube === "dQw4w9WgXcQ" && V({ comercialFenix: { youtube: "javascript:alert(1)" } }).comercialFenix.youtube === "");
+t("link só https", V({ comercialFenix: { link: "javascript:alert(1)" } }).comercialFenix.link === "" && V({ comercialFenix: { link: "http://x.com" } }).comercialFenix.link === "" && V({ comercialFenix: { link: "https://x.com/a" } }).comercialFenix.link === "https://x.com/a");
+t("patrocínio normaliza ufs/cidades", JSON.stringify(V({ patrocinios: [{ ativo: true, titulo: "P", ufs: ["se", "xx1"], cidades: ["Aracajú "] }] }).patrocinios[0].ufs) === '["SE"]' && V({ patrocinios: [{ ativo: true, titulo: "P", cidades: ["Aracajú "] }] }).patrocinios[0].cidades[0] === "aracaju" || V({ patrocinios: [{ ativo: true, titulo: "P", cidades: ["Aracajú "] }] }).patrocinios[0].cidades[0] === "Aracaju");
+t("patrocínios limitados a 50", V({ patrocinios: Array.from({ length: 80 }, () => ({ ativo: true, titulo: "x" })) }).patrocinios.length === 50);
+t("mesclar: app vence _todos", CR.mesclar({ trialDias: 15, a: 1 }, { trialDias: 30 }).trialDias === 30 && CR.mesclar({ a: 1 }, null).a === 1);
+store.set("config_apps/_todos", { trialDias: 20 }); store.set("config_apps/meuapp", { pedirRegiao: true });
+const c1 = await CR.carregar(db, "meuapp");
+t("carregar rede mescla", c1.fonte === "rede" && c1.trialDias === 20 && c1.pedirRegiao === true);
+globalThis.__off = true; const c2 = await CR.carregar(db, "meuapp"); globalThis.__off = false;
+t("carregar sem rede usa cache", c2.fonte === "cache" && c2.trialDias === 20);
+globalThis.__off = true; const c3 = await CR.carregar(db, "outroapp"); globalThis.__off = false;
+t("carregar sem rede e sem cache = padrão", c3.fonte === "padrao" && c3.trialDias === 15);
+const lg = await CR.gravar(db, "appx", { trialDias: 9, comercialFenix: { youtube: "bad" } }, "Adm@x.com");
+t("gravar valida e grava", lg.trialDias === 9 && store.get("config_apps/appx").atualizadoPor === "adm@x.com" && store.get("config_apps/appx").comercialFenix.youtube === "");
+t("ler existe/não existe", (await CR.ler(db, "appx")).existe === true && (await CR.ler(db, "naoexiste")).existe === false);
+erro = null; try { await CR.gravar(db, "a/b", {}, "x"); } catch (e) { erro = e; } t("gravar nome inválido", !!erro);
+// ---- audiência ----
+AU.regiao.salvar({ uf: "se", cidade: "Aracaju" });
+t("região salvar/ler", AU.regiao.ler().uf === "SE" && AU.regiao.ler().cidade === "Aracaju");
+AU.regiao.apagar(); t("região apagar", AU.regiao.ler() === null);
+erro = null; try { AU.regiao.salvar({ uf: "Sergipe" }); } catch (e) { erro = e; } t("região UF inválida", !!erro);
+await AU.registrar(db, "u1", "app1", { uf: "se", cidade: "Aracaju", versao: "1.7" });
+await AU.registrar(db, "u2", "app1", { uf: "SE", cidade: "Lagarto" });
+await AU.registrar(db, "u3", "app2", { uf: "BA", cidade: "" });
+t("registrar grava com id uid__app", store.get("audiencia_acessos/u1__app1").uf === "SE" && !("email" in store.get("audiencia_acessos/u1__app1")));
+const cn = await AU.contar(db);
+t("contar total e UF", cn.total === 3 && cn.porUF.SE === 2 && cn.porUF.BA === 1 && cn.porCidade["SE · Aracaju"] === 1 && cn.porCidade["BA · (sem cidade)"] === 1);
+await AU.revogar(db, "u1", "app1"); t("revogar apaga", !store.has("audiencia_acessos/u1__app1"));
+erro = null; try { await AU.registrar(db, "u1", "app1", { uf: "" }); } catch (e) { erro = e; } t("registrar sem UF falha", !!erro);
+// ---- comerciais: escolher ----
+const cfg = { comercialFenix: { ativo: true, titulo: "Fênix" }, patrocinios: [
+  { ativo: true, titulo: "Nacional" }, { ativo: true, titulo: "SE", ufs: ["SE"] }, { ativo: true, titulo: "Aju", ufs: ["SE"], cidades: ["Aracaju"] }, { ativo: false, titulo: "Off", ufs: ["BA"] }] };
+const tit = r => r && r.item.titulo;
+t("escolher cidade primeiro", tit(CO.escolher({ config: cfg, regiao: { uf: "SE", cidade: "Aracajú" } })) === "Aju");
+t("escolher UF", tit(CO.escolher({ config: cfg, regiao: { uf: "SE", cidade: "Lagarto" } })) === "SE");
+t("escolher nacional se UF sem patrocínio ativo", tit(CO.escolher({ config: cfg, regiao: { uf: "BA" } })) === "Nacional");
+t("escolher sem região = nacional", tit(CO.escolher({ config: cfg })) === "Nacional");
+t("escolher Fênix quando não há patrocínio", CO.escolher({ config: { comercialFenix: { ativo: true, titulo: "F" } } }).tipo === "fenix");
+t("escolher nada", CO.escolher({ config: {} }) === null);
+t("urlYoutube nocookie e rejeita", CO.urlYoutube("dQw4w9WgXcQ").startsWith("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ") && CO.urlYoutube("x") === "");
+// ---- contador ----
+let agora = 0, vis = true; const ct = CO.contador(30, () => vis, () => agora);
+agora = 10000; t("contador 10s", ct.tick() === 20);
+vis = false; agora = 25000; t("contador pausa invisível", ct.tick() === 20);
+vis = true; agora = 40000; t("contador continua", ct.tick() === 5);
+agora = 90000; t("contador zera", ct.tick() === 0);
+// ---- dia / portão (sem DOM) ----
+const d1 = new Date(2026, 11, 4, 10), d2 = new Date(2026, 11, 5, 10);
+t("jaViuHoje falso", !CO.jaViuHoje("a", d1)); CO.liberarHoje("a", d1);
+t("portão liberado no dia e não no seguinte", CO.portaoLiberado("a", d1) && !CO.portaoLiberado("a", d2));
+let m = await CO.montarComercial({ app: "p1", modo: "portao", config: { portao: { ativo: false }, comercialFenix: { ativo: true, titulo: "x" } }, agora: d1 });
+t("portão desligado libera", m.liberado && m.motivo === "portao-desligado" && !m.exibido);
+m = await CO.montarComercial({ app: "p1", modo: "portao", config: { portao: { ativo: true }, patrocinios: [] }, agora: d1 });
+t("portão ligado sem comercial libera", m.liberado && m.motivo === "sem-comercial");
+m = await CO.montarComercial({ app: "p2", modo: "teste", config: { comercialFenix: { ativo: false } }, agora: d1 });
+t("teste sem comercial não exibe", !m.exibido && m.motivo === "sem-comercial");
+m = await CO.montarComercial({ app: "p3", modo: "portao", config: { portao: { ativo: true }, comercialFenix: { ativo: true, titulo: "F" } }, agora: d1 });
+t("sem DOM não libera portão sozinho... (sem-tela)", m.motivo === "sem-tela");
+console.log(`OK ${ok} · FALHAS ${falhas}`);
+process.exit(falhas ? 1 : 0);

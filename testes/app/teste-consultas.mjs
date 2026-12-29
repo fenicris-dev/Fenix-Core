@@ -139,7 +139,7 @@ let l = FN.ler(d1); t("ler: marcadas e recusadas", l.marcadas.join() === "B,C,E,
 const d2 = docFake({ "fenix-livro": "6.2", "fenix-ficha": "B,E,F,H,I,J" });
 l = FN.ler(d2); t("app antigo: sem 'off' -> restantes 'não perguntadas'", l.marcadas.length === 6 && l.recusadas.length === 0 && l.naoPerguntadas.includes("K") && l.naoPerguntadas.includes("A"));
 t("diferença", JSON.stringify(FN.diferenca(d2, ["B", "E", "K"])) === JSON.stringify({ incluir: ["K"], excluir: ["F", "H", "I", "J"] }));
-const mt = FN.metaTags(["B", "C", "K"]); t("metaTags", mt.includes('name="fenix-livro" content="7.0"') && mt.includes('name="fenix-ficha" content="B,C,K"') && mt.includes('name="fenix-ficha-off" content="A,D,E,F,G,H,I,J,L,M,N,O,P,Q,R,S"'));
+const mt = FN.metaTags(["B", "C", "K"]); t("metaTags", mt.includes('name="fenix-livro" content="6.9"') && mt.includes('name="fenix-ficha" content="B,C,K"') && mt.includes('name="fenix-ficha-off" content="A,D,E,F,G,H,I,J,L,M,N,O,P,Q,R,S"'));
 t("situacao/texto", FN.situacao(d2).find(x => x.letra === "K").estado === "nao-perguntada" && FN.texto(d2).includes("Marcadas: B"));
 t("ler sem meta nenhuma", FN.ler(docFake({})).temSelo === false && FN.ler(docFake({})).marcadas.length === 0);
 t("exportados no FenixCore", !!F.funcoes && !!F.endereco && !!F.consultas);

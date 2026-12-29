@@ -1,4 +1,4 @@
-Teste de fumaça dos apps Fênix (regra 68, biblioteca v7.0)
+Teste de fumaça dos apps Fênix (regra 68, biblioteca v6.9)
 
 Para que serve: conferir, antes de entregar um app, o básico que não pode quebrar: abre sem erro de JavaScript, sem rolagem horizontal em 360 px e em tela maior, toques de 44 px, campos com rótulo, imagens com alt, roteiro de criar/editar/apagar um registro, texto digitado que não vira código (regra 64) e abertura sem internet.
 
@@ -14,6 +14,4 @@ Novo na v6.7: teste-mascaras.mjs testa as máscaras e validadores novos do core 
 
 Novo na v6.8: teste-consultas.mjs (60 casos) testa endereço, consultas e Ficha de funções com respostas de API SIMULADAS (não usa a internet): fontes primária e secundárias, cache, erros, preenchimento dos campos ao sair do CEP e do CNPJ. Os formatos reais das APIs devem ser conferidos no navegador. Usa o harness de teste do core: ajuste o caminho se rodar fora do ambiente de montagem.
 
-Novo na v6.9: teste-consultas.mjs passa a esperar o selo do livro 6.9 nas metaTags geradas (a versão padrão vem do core). Nenhum caso novo; os testes do core na v6.9 (dias de uso do teste, backup com a marca do teste e acordeão exclusivo) foram rodados por quem montou o pacote num harness próprio, com Firestore e DOM simulados, e não vão neste pacote.
-
-Novo na v7.0: teste-consultas.mjs passa a esperar o selo do livro 7.0 nas metaTags geradas (a versão padrão vem do core). Os testes do core v7.0 (prazo do teste por opções, motivoSemNuvem, configuração remota, audiência, comerciais e portão diário, administração de assinantes) foram rodados por quem montou o pacote num harness próprio, com Firestore e DOM simulados (23 casos novos mais os 20 da v6.9), e não vão neste pacote.
+Novo na v6.9: teste-assinantes.mjs (61 casos) testa assinantes da nuvem, configuração remota (prazo, comercial, patrocínio), audiência por região, escolha de patrocínio (cidade, UF, nacional, Fênix), contador do portão e licença com prazo configurável, tudo com Firestore SIMULADO. A janela do comercial (DOM) não é coberta por teste automático: confira no navegador. As regras novas (assinantes_nuvem, config_apps, audiencia_acessos) têm 27 testes em ../regras/teste-regras.mjs que precisam do emulador (npm test) e ainda não foram executados.
