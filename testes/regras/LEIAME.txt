@@ -1,4 +1,4 @@
-Testes das regras do Firestore (biblioteca Fênix v6.9)
+Testes das regras do Firestore (biblioteca Fênix v7.0)
 
 Para que serve: conferir, no seu computador, se o firestore.rules faz o que o livro promete (regras 46 e 58), ANTES de publicar no console. Não toca no banco real: usa o emulador local (projeto "demo-fenix").
 
@@ -26,3 +26,5 @@ Novo na v6.5: casos da mescla (reforços v5.9, administração raiz, Controle de
 Novo na v6.6: casos da hierarquia (4 e-mails raiz, Supremo, criadoPor, administrador só remove os auxiliares que criou) no fim de teste-regras.mjs. NÃO foram executados por quem montou o pacote (sem emulador no ambiente): rode npm test no seu computador antes de publicar.
 
 Novo na v6.9: 30 testes das regras 86 a 88 (assinantes_nuvem, config_apps, audiencia_acessos e a trava appSoAssinante). Foram escritos a partir do Guia de envio v1.7 e AINDA NÃO FORAM EXECUTADOS: rode npm test antes de publicar e, se algum falhar, não publique.
+
+Novo na v7.0: 10 testes do bloco do app Datas e Lembretes (regra 89) e do caminho antigo users/{uid}. Escritos junto com as regras e AINDA NÃO EXECUTADOS: rode npm test antes de publicar.

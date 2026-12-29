@@ -546,3 +546,30 @@ test("v6.9 assinantes: comercial da equipe concede; suporte NÃO", async () => {
 });
 test("v6.9 config_apps: comercial NÃO grava (só administrador)", async () => { await equipe("com@x.com", "comercial"); await assertFails(setDoc(doc(comEmail("c1", "com@x.com"), "config_apps/_todos"), { trialDias: 1 })); });
 test("v6.9 nuvem: administrador da equipe lê e grava no app restrito sem assinar", async () => { await equipe("adm@x.com", "admin"); await assertSucceeds(setDoc(doc(comEmail("a1", "adm@x.com"), dadosApp("a1")), { v: 1 })); });
+
+// =====================================================================
+// v7.0 — app Datas e Lembretes (regra 89). Escritos junto com as regras; AINDA NÃO FORAM EXECUTADOS.
+// =====================================================================
+const DL = (uid, id) => "dados_pessoais/" + uid + "/datas-lembretes/" + id;
+test("v7.0 lembretes: dono grava registro válido sem empresa nem licença", () => assertSucceeds(setDoc(doc(como("l1"), DL("l1", "registro__a")), { tipo: "aniversario", nome: "Ana" })));
+test("v7.0 lembretes: dono grava dispositivo", () => assertSucceeds(setDoc(doc(como("l1"), DL("l1", "dispositivo__tok")), { t: 1 })));
+test("v7.0 lembretes: tipo inválido → NEGADO", () => assertFails(setDoc(doc(como("l1"), DL("l1", "registro__a")), { tipo: "outro", nome: "Ana" })));
+test("v7.0 lembretes: nome vazio ou longo → NEGADO", async () => { await assertFails(setDoc(doc(como("l1"), DL("l1", "registro__a")), { tipo: "meta", nome: "" })); await assertFails(setDoc(doc(como("l1"), DL("l1", "registro__b")), { tipo: "meta", nome: "x".repeat(121) })); });
+test("v7.0 lembretes: faltando campo obrigatório → NEGADO", () => assertFails(setDoc(doc(como("l1"), DL("l1", "registro__a")), { nome: "Ana" })));
+test("v7.0 lembretes: nome de documento fora do padrão → NEGADO (mesmo com licença)", () => assertFails(setDoc(doc(como("l1"), DL("l1", "qualquer")), { tipo: "meta", nome: "x" })));
+test("v7.0 lembretes: não grava no uid de outra pessoa", () => assertFails(setDoc(doc(como("l1"), DL("l2", "registro__a")), { tipo: "meta", nome: "x" })));
+test("v7.0 lembretes: sem login → NEGADO", () => assertFails(setDoc(doc(anonimo(), DL("l1", "registro__a")), { tipo: "meta", nome: "x" })));
+test("v7.0 lembretes: dono lê e apaga; outro não lê", async () => {
+  await semRegras((db) => setDoc(doc(db, DL("l1", "registro__a")), { tipo: "meta", nome: "x" }));
+  await assertSucceeds(getDoc(doc(como("l1"), DL("l1", "registro__a"))));
+  await assertFails(getDoc(doc(como("l2"), DL("l1", "registro__a"))));
+  await assertSucceeds(deleteDoc(doc(como("l1"), DL("l1", "registro__a"))));
+});
+test("v7.0 lembretes: caminho antigo users/{uid}: dono lê e apaga, NÃO grava", async () => {
+  await semRegras((db) => setDoc(doc(db, "users/l1/registros/r1"), { nome: "x" }));
+  await assertSucceeds(getDoc(doc(como("l1"), "users/l1/registros/r1")));
+  await assertFails(setDoc(doc(como("l1"), "users/l1/registros/r2"), { nome: "y" }));
+  await assertFails(getDoc(doc(como("l2"), "users/l1/registros/r1")));
+  await assertSucceeds(deleteDoc(doc(como("l1"), "users/l1/registros/r1")));
+});
+test("v7.0 lembretes: os outros apps pessoais continuam como antes (gestor)", () => assertSucceeds(setDoc(doc(como("uA"), "dados_pessoais/uA/gestor/t9"), { v: 1 })));
