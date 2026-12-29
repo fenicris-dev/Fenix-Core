@@ -25,8 +25,10 @@
 //   blocos novos config_apps, audiencia_acessos e assinantes_nuvem [v6.8])
 //   firestore-rules-v15-biblioteca-v6.9 (teste por dias de uso, regra 62: contador empresas_uso, teto de 45 dias corridos,
 //   licença e somente leitura impostos pelo servidor [v6.9])
-//   firestore-rules-v16-biblioteca-v7.0 (mesmas regras da v6.9: sobe a versão com o Core, o Livro e os demais arquivos, regra 7;
+//   firestore-rules-v16-biblioteca-v7.0 (regras da v6.9 mais, para a administração (fxAdmin), a leitura de empresas e a gravação dos campos de licença e do espelho licencas [v7.0]; sobe a versão com o Core, o Livro e os demais arquivos, regra 7;
 //   as coleções config_apps, audiencia_acessos e assinantes_nuvem e a função appSoAssinante, usadas pelo Core 7.0, já estavam no arquivo [v6.8])
+//
+// [v7.0] Também entram os blocos go_publico e go_reservas (Fênix | Agenda de Viagens, regra 81), vindos do app, com cinco ajustes marcados [v7.0 ajuste].
 //
 // O QUE MUDOU NA v6.9 (marcado com [v6.9]; NÃO FOI TESTADO NO EMULADOR: rode testes/regras e o Playground antes de publicar):
 //   + funções diaBR, dadosEmpresa, licencaEmDia, caminhoUso, diasUsadosHoje, testeVigente, empresaPodeGravar,
@@ -230,11 +232,12 @@ service cloud.firestore {
       // Agora só lê o dono (donoUid) e quem tem vínculo aprovado. O convite leva o
       // nome da empresa dentro dele (core v4.4), então quem ainda vai entrar não
       // precisa ler a empresa.
+      // [v7.0] A administração (fxAdmin) também lê as empresas: é o que o Painel administrativo lista (dias de uso, licença).
       allow read: if autenticado()
-        && (resource.data.get('donoUid', '') == request.auth.uid || pertenceAEmpresa(empresaId));
+        && (resource.data.get('donoUid', '') == request.auth.uid || pertenceAEmpresa(empresaId) || fxAdmin());
       // [v4.3] Licença definitiva (regra 58 do livro): o app NUNCA grava o campo
       // "licenca" como definitiva. Só o Cristiano grava, pelo console do Firebase
-      // (o console não passa por estas regras). Quem cria a empresa só pode deixar
+      // (o console não passa por estas regras) ou, desde a v7.0, o administrador pelo Painel (fxAdmin, exceção abaixo). Quem cria a empresa só pode deixar
       // o campo de fora ou usar "teste". Ninguém altera nem apaga depois
       // (exceção [v6.9] abaixo: o administrador ajusta só o testeInicio).
       // [v5.9] Quem cria a empresa tem de ser o dono dela (o core grava donoUid = uid).
@@ -244,9 +247,11 @@ service cloud.firestore {
         && request.resource.data.get('donoUid', '') == request.auth.uid
         && (!('licenca' in request.resource.data) || request.resource.data.licenca == 'teste')
         && request.resource.data.get('testeInicio', null) == request.time;
-      // [v6.9] Prorrogar e reiniciar o teste: o administrador (fxAdmin) altera SÓ o testeInicio; a licença continua só pelo console.
+      // [v6.9] Prorrogar e reiniciar o teste: o administrador (fxAdmin) altera o testeInicio.
+      // [v7.0] O Painel administrativo também concede e revoga licença (regra 63): o administrador (fxAdmin) pode alterar SÓ os campos
+      // testeInicio, licenca, licencaAte, licencaObs, licencaPor e licencaEm. Nenhum outro campo (donoUid, nome, premios...) e nenhum app comum.
       allow update: if fxAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['testeInicio']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['testeInicio', 'licenca', 'licencaAte', 'licencaObs', 'licencaPor', 'licencaEm']);
       allow delete: if false;
     }
 
@@ -278,9 +283,11 @@ service cloud.firestore {
     // ---------- [v4.3] Espelho de licença, para o login (antes de saber quem é o usuário) ----------
     // O ID do documento é o SHA-256 do e-mail em minúsculas (FenixCore.licenca.hashEmail).
     // Só leitura pontual (get): não dá para listar e a gravação é só pelo console.
+    // [v7.0] A gravação é do administrador (fxAdmin), pelo Painel administrativo (definirLicenca); antes era só pelo console.
     match /licencas/{hashEmail} {
       allow get: if true;
-      allow list, write: if false;
+      allow list: if false;
+      allow write: if fxAdmin();
     }
 
     // ---------- Vínculo usuário -> empresa ----------
@@ -579,6 +586,81 @@ service cloud.firestore {
         && request.resource.data.cidade is string && request.resource.data.cidade.size() <= 80
         && request.resource.data.keys().hasOnly(['app', 'uf', 'cidade', 'uid', 'versao', 'ts']);
       allow delete: if autenticado() && chave.matches(request.auth.uid + '__.*');
+    }
+
+    // ---------- [v7.0] Fênix | Agenda de Viagens (antigo Go): FenixCore.reservas, regra 81 ----------
+    // Texto enviado pelo app de agendamento, conferido contra o core (FenixCore.reservas grava exatamente estes campos) e contra
+    // a regra 81 do Livro. Ajustes nossos marcados [v7.0 ajuste]: (1) o motorista só grava com a empresa em dia (regra 62);
+    // (2) reservar exige conta de verdade, não login anônimo (regra 81b); (3) o contrato não leva CPF (regra 81f);
+    // (4) o buffer do motorista também é conferido (regra 81e); (5) liberar um bloco só vale junto do cancelamento da reserva.
+    match /go_publico/{slug} {
+      // Perfil público: abre sem login, só por get (não dá para listar). Não ponha dado pessoal aqui (regra 81c).
+      allow get: if true;
+      allow list: if false;
+      allow create: if autenticado()
+        && request.resource.data.donoUid == request.auth.uid
+        && request.resource.data.slug == slug
+        && pertenceAEmpresa(request.resource.data.empresaId)
+        && empresaPodeGravar(request.resource.data.empresaId);   // [v7.0 ajuste 1]
+      allow update: if autenticado() && resource.data.donoUid == request.auth.uid
+        && request.resource.data.donoUid == resource.data.donoUid
+        && request.resource.data.empresaId == resource.data.empresaId
+        && empresaPodeGravar(resource.data.empresaId);           // [v7.0 ajuste 1]
+      allow delete: if autenticado() && resource.data.donoUid == request.auth.uid;
+
+      // Horários ocupados: só o número do bloco, sem dado pessoal.
+      // Um bloco já existente não pode ser regravado (evita reserva em dobro).
+      match /ocupados/{bloco} {
+        function reservaDepois() {
+          return getAfter(/databases/$(database)/documents/go_reservas/$(request.resource.data.reservaId)).data;
+        }
+        function reservaDoBloco() {
+          return get(/databases/$(database)/documents/go_reservas/$(resource.data.reservaId)).data;
+        }
+        function reservaDoBlocoDepois() {
+          return getAfter(/databases/$(database)/documents/go_reservas/$(resource.data.reservaId)).data;
+        }
+        allow read: if true;
+        allow create: if autenticado()
+          && request.resource.data.keys().hasOnly(['bloco', 'reservaId'])
+          && request.resource.data.bloco is int
+          && string(request.resource.data.bloco) == bloco
+          && reservaDepois().slug == slug
+          && reservaDepois().passageiroUid == request.auth.uid;
+        allow update: if false;
+        // [v7.0 ajuste 5] o bloco só sai junto do cancelamento da reserva (o core faz as duas coisas no mesmo lote).
+        allow delete: if autenticado()
+          && (reservaDoBloco().passageiroUid == request.auth.uid
+              || pertenceAEmpresa(reservaDoBloco().empresaId))
+          && reservaDoBlocoDepois().status == 'cancelado';
+      }
+    }
+
+    match /go_reservas/{reservaId} {
+      function perfilGo() {
+        return get(/databases/$(database)/documents/go_publico/$(request.resource.data.slug)).data;
+      }
+      allow read: if autenticado()
+        && (resource.data.passageiroUid == request.auth.uid || pertenceAEmpresa(resource.data.empresaId));
+      allow create: if autenticado()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'   // [v7.0 ajuste 2]
+        && request.resource.data.passageiroUid == request.auth.uid
+        && request.resource.data.status == 'confirmado'
+        && !('cpf' in request.resource.data)                             // [v7.0 ajuste 3]
+        && perfilGo().empresaId == request.resource.data.empresaId
+        && ((request.resource.data.tipo == 'agendamento'
+              && request.resource.data.valorKm == perfilGo().valorKm
+              && request.resource.data.taxaBase == perfilGo().taxaBase
+              && request.resource.data.get('bufferMin', 0) == perfilGo().get('bufferMin', 0))   // [v7.0 ajuste 4]
+            || (request.resource.data.tipo == 'bloqueio'
+              && pertenceAEmpresa(request.resource.data.empresaId)
+              && empresaPodeGravar(request.resource.data.empresaId)));   // [v7.0 ajuste 1]
+      allow update: if autenticado()
+        && (resource.data.passageiroUid == request.auth.uid || pertenceAEmpresa(resource.data.empresaId))
+        && request.resource.data.status == 'cancelado'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'canceladoEm', 'canceladoPor', 'motivoCancelamento']);
+      allow delete: if false;
     }
 
     // ---------- [v5.9] Todo o resto é negado ----------

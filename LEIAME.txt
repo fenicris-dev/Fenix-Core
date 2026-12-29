@@ -2,9 +2,13 @@ BIBLIOTECA FÊNIX v7.0 (pacote parcial: só o que mudou e o que acompanha)
 Pacote montado na estrutura da regra 78. Suba cada arquivo para a pasta indicada. LEIA PRIMEIRO: MD/fenix-v7.0-pendencias.md.
 
 RAIZ
+  index.html        Painel da biblioteca v7.0 (estava na 6.7: era isso que deixava os itens amarelos no "Testar tudo"). Só a versão mudou.
   fenix-core.js     Fênix Core v7.0 (configuração remota, região, comerciais, prazo do teste por opções; inclui o acordeão e o teste por dias de uso da v6.9). Cópia publicada, sem versão no nome.
-  firestore.rules   Regras do Firestore v7.0 (mesmas da v6.9, a partir do arquivo do console v6.8). O servidor impõe o teste (15 dias de uso, teto de 45 corridos). NÃO TESTADO no emulador. Publique ANTES do core, depois de rodar os testes e o Playground, e depois de criar os documentos assinantes_nuvem.
+  firestore.rules   Regras do Firestore v7.0 (regras da v6.9 mais as permissões da administração e os blocos go_publico e go_reservas da Agenda de Viagens, com cinco ajustes), a partir do arquivo do console v6.8. O servidor impõe o teste (15 dias de uso, teto de 45 corridos). NÃO TESTADO no emulador. Publique ANTES do core, depois de rodar os testes e o Playground, e depois de criar os documentos assinantes_nuvem.
   versao.json       {"core":"7.0","livro":"7.0"}
+
+admin/
+  fenix-admin.html  Painel administrativo v7.0 (estava na 6.7): abas novas Assinantes, Config. dos apps e Audiência; botões em dias de uso; dias usados e prazo máximo por cliente. Atenção: a aba Equipe e a aba Indicações não funcionam com as regras do console (ver pendências, item 3).
 
 MD/
   fenix-livro-das-regras.md       Livro das Regras v7.0 (regras 88 a 91 novas; ajustes nas regras 46, 58, 62, 72 e 77; Histórico v7.0).
@@ -23,12 +27,12 @@ templates/
   fenix-template-login.html, fenix-template-onboarding.html, fenix-template-splash.html   Só a versão sobe para 7.0.
 
 testes/regras/
-  teste-regras.mjs (40 casos da v6.9; NÃO executados; pelo menos 81 testes antigos cobrem blocos que o firestore.rules do console não tem), LEIAME.txt.
+  teste-regras.mjs (69 casos novos da v6.9 e da v7.0, 26 deles da Agenda de Viagens; NÃO executados; pelo menos 81 testes antigos cobrem blocos que o firestore.rules do console não tem), LEIAME.txt.
   package.json e firebase.json: não mudaram, continuam os de antes.
 testes/app/
   teste-consultas.mjs (espera o selo 7.0), LEIAME.txt.
   fumaca-modelo.mjs e teste-mascaras.mjs: não mudaram, continuam os de antes.
 
-versoes/   Cópias com a versão no nome (-v7.0), só controle interno (as regras: firestore-v7.0.rules). Nunca vai para a raiz do repositório e nenhum app aponta para elas.
+versoes/   Cópias com a versão no nome (-v7.0), só controle interno. Nunca vai para a raiz do repositório e nenhum app aponta para elas.
 
-AINDA NÃO FEITOS: admin/fenix-admin.html (telas de assinantes, config_apps e audiência), index.html (Painel), fenix-admin.html. Pela regra 7 eles também sobem para a 7.0.
+NÃO muda: fenix-admin.html da raiz (só redireciona para admin/fenix-admin.html e não tem versão).

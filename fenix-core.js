@@ -3945,8 +3945,11 @@ const admin = {
     /** Todas as empresas, com o acesso já calculado (campo `acesso`). */
     async listar(db) {
       const snaps = await getDocs(collection(db, "empresas"));
+      // v7.0: junta o contador de dias de uso (empresas_uso); se a leitura for negada, vale a conta por dias corridos
+      const uso = {};
+      try { (await getDocs(collection(db, "empresas_uso"))).docs.forEach((d) => { const u = d.data() || {}; uso[d.id] = { diasUsados: u.diasUsados, ultimoUso: u.ultimoUso }; }); } catch (e) { /* sem contador */ }
       return snaps.docs.map(d => ({ id: d.id, ...d.data() }))
-        .map(e => ({ ...e, acesso: licenca.acesso(e) }))
+        .map(e => ({ ...e, acesso: licenca.acesso(uso[e.id] ? { ...e, ...uso[e.id] } : e) }))
         .sort((a, b) => String(a.nome || "").localeCompare(String(b.nome || "")));
     },
     /**
