@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * FÊNIX CORE v6.9
+ * FÊNIX CORE v7.0
  *
  * CONVENÇÃO DE NOME (DUAS CÓPIAS A CADA ENTREGA):
  * O endereço oficial é SEMPRE fenix-core.js (sem número de versão no nome nem
@@ -321,6 +321,7 @@
         botão Voltar do celular e puxar para atualizar desligado) e
         formulario(form) (detecta campos alterados). Só acréscimos.
  * v5.3 — só a versão sobe (nenhuma função nova): nivelamento com o livro.
+ * v7.0 — sem função nova no core: a versão sobe porque a biblioteca inteira nivela (regra 7); a novidade da v7.0 está no firestore.rules (bloco do app Datas e Lembretes, regra 89).
  * v6.9 — TRAZIDO DO APP AUTÔNOMO X CLT v1.7 (só acréscimos): `FenixCore.assinantes` (assinantes_nuvem: nuvem só para quem assina, e-mail verificado), `FenixCore.configRemota` (config_apps: prazo do teste, comercial, portão e patrocínio por UF e cidade, com cache), `FenixCore.audiencia` (região opcional com consentimento e contagem por cidade/UF), `FenixCore.comerciais` (comercial da Fênix no teste e portão diário, desligado por padrão), `admin.clientes.definirLicencaComAssinatura`, `licenca.acesso(dados, agora, {diasTeste})` e `acessoLocal(nomeApp, agora, {diasTeste})`, `armazenamento` com `motivoSemNuvem:"assinantes"`. Padrões iguais aos de antes quando as opções não são passadas.
  * v6.8 — FICHA DE FUNÇÕES, CONSULTAS POR API E ENDEREÇO PADRÃO (só acréscimos): `FenixCore.funcoes` (catálogo da Ficha A a S, `ler`, `situacao`, `diferenca`, `metaTags`, `texto`; marcador `fenix-ficha` + `fenix-ficha-off` no <head>); `FenixCore.consultas` (`cnpj`, `cep`, `isbn`, `gtin`, `fipe`, `ibge`, `ncm`, `banco`, `ddd`, `cnae`, `ligar`; primária + secundárias que só completam o que falta; cache de 24 h; tempo limite de 8 s; sem Firestore); `FenixCore.endereco` (campos padrão, `html`, `ligar`, abreviação de logradouro, complemento e títulos). CPF só com validação.
  * v6.7 — NOVAS MÁSCARAS E VALIDADORES (só acréscimos): `mascaras.validar(tipo, valor)` (formato e dígito verificador) para cpf, cnpj, pis, titulo, cnh, cns, nfe, boleto, cartao, imei, ean, isbn, issn, renavam etc.; 24 tipos novos de data-mask (pis, titulo, cnh, cns, pix, nfe, boleto, cartao, validadecartao, imei, ean, isbn, issn, ncm, cfop, chassi, renavam, cnpjalfa, cpfcnpjalfa, email, latitude, longitude, duracao, mesano); CNPJ alfanumérico (cnpjalfa); `isbn10para13`, `isbn13para10`, `pixTipo`; `valorLimpo` entende os tipos novos. Os tipos antigos não mudaram.
@@ -3362,7 +3363,7 @@ function criarModuloAcesso(db, colecao = "perfis") {
 // 22. SELO DE VERSÕES (v4.6, regra 61) — "v3.2 | c 4.6" + aviso de core novo
 // ============================================================================
 
-const _CORE_VERSAO = "6.9";
+const _CORE_VERSAO = "7.0";
 const _VERSOES_URL = "https://fenicris-dev.github.io/Fenix-Core/versao.json";
 const _VERSOES_CHAVE = "fenix_versoes_check";
 const _VERSOES_INTERVALO = 6 * 60 * 60 * 1000; // consulta a rede no máximo a cada 6 horas
