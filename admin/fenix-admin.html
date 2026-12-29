@@ -5,17 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#041273">
 <meta name="robots" content="noindex">
-<meta name="fenix-livro" content="7.0">
+<meta name="fenix-livro" content="6.9">
 <title>Painel Administrativo Fênix</title>
 <!--
-  PAINEL ADMINISTRATIVO FÊNIX v7.0 (fenix-admin.html)
+  PAINEL ADMINISTRATIVO FÊNIX v6.9 (fenix-admin.html)
   Clientes (teste de 15 dias, licença por tempo ou definitiva) e Equipe (administradores,
   comercial e suporte). Entra com Google (e-mail verificado). Quem manda de verdade são as
   regras do Firestore: esta página só chama o core (FenixCore.admin). Usa SOMENTE a paleta oficial.
   v5.4: aba Indicações (campanha "Compartilhe e ganhe": liga e desliga, indicados e liberação manual do prêmio).
   Primeiro uso depois de publicar as regras v4.9: Clientes → "Carimbar início do teste" (uma vez).
-  v7.0: teste por DIAS DE USO (os botões somam dias de uso; cada cliente mostra os dias usados e o prazo máximo) e abas novas Assinantes (nuvem exclusiva, regra 88),
-  Config. dos apps (config_apps: prazo do teste, região, comercial, portão e patrocínios, regras 62 e 90) e Audiência (totais por cidade, UF e Brasil, regra 89).
 -->
 <style>
   :root { --azul:#041273; --dell:#0076CE; --amarelo:#ffcb00; --fundo:#F3F4F9; --texto:#020733; --g1:#040798; --g2:#0076CE; --ok:#0a7a3d; --erro:#b00020; --borda:rgba(4,18,115,.18); }
@@ -36,8 +34,8 @@
   button:disabled { opacity:.55; cursor:default; }
   input, select { min-height:44px; padding:0 12px; border:1px solid var(--borda); border-radius:10px; font:inherit; color:#000; background:#fff; width:100%; }
   label { display:block; font-size:.85rem; margin-top:10px; }
-  .abas { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
-  .abas button { flex:1 1 130px; background:#fff; color:var(--azul); border:1px solid var(--borda); }
+  .abas { display:flex; gap:8px; margin-bottom:12px; }
+  .abas button { flex:1; background:#fff; color:var(--azul); border:1px solid var(--borda); }
   .abas button.on { background:var(--azul); color:#fff; }
   .linha { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   .item { border-top:1px solid var(--borda); padding:12px 0; }
@@ -77,9 +75,7 @@
     <div class="abas" role="tablist">
       <button type="button" id="abaClientes" class="on">Clientes</button>
       <button type="button" id="abaIndicacoes">Indicações</button>
-      <button type="button" id="abaAssinantes">Assinantes</button>
-      <button type="button" id="abaConfig">Config. dos apps</button>
-      <button type="button" id="abaAudiencia">Audiência</button>
+      <button type="button" id="abaNuvem">Nuvem e apps</button>
       <button type="button" id="abaEquipe">Equipe</button>
     </div>
 
@@ -93,7 +89,7 @@
         <div class="linha" id="blocoCarimbo" hidden>
           <button type="button" class="amar" id="btCarimbar">Carimbar início do teste nas empresas sem data</button>
         </div>
-        <div class="msg" id="msgCarimbo">Faça isto UMA vez, logo depois de publicar as regras v4.9: as empresas antigas passam a ter 15 dias de uso a partir de agora.</div>
+        <div class="msg" id="msgCarimbo">Faça isto UMA vez, logo depois de publicar as regras v4.9: as empresas antigas passam a ter 15 dias a partir de agora.</div>
         <div id="msgClientes" class="msg" role="status"></div>
       </div>
       <div class="card" id="listaClientes"></div>
@@ -114,59 +110,45 @@
       <div class="card" id="listaInd"></div>
     </div>
 
-
-    <div id="painelAssinantes" hidden>
+    <div id="painelNuvem" hidden>
       <div class="card">
-        <b>Nuvem para assinantes</b>
-        <div class="sub" style="word-break:normal">Quem está aqui com "ativo" grava na nuvem dos apps que são só para assinantes (regra 88). Só vale para quem entra pelo Google (e-mail verificado). Conceder licença definitiva a um cliente também concede a nuvem; use esta tela para os demais casos.</div>
-        <label>E-mail do assinante (o mesmo do Google)<input id="asEmail" type="email" autocomplete="off" placeholder="cliente@gmail.com"></label>
-        <label>Nome (opcional)<input id="asNome" type="text" autocomplete="off" maxlength="80"></label>
-        <label>Apps (separe por vírgula; * vale para todos)<input id="asApps" type="text" autocomplete="off" value="*"></label>
-        <label>Vale até (opcional)<input id="asAte" type="date"></label>
-        <div class="acoes"><button type="button" id="btAsSalvar">Conceder a nuvem</button><button type="button" class="sec" id="btAsRecarregar">Atualizar</button></div>
-        <div id="msgAss" class="msg" role="status"></div>
-      </div>
-      <div class="card" id="listaAss"></div>
-    </div>
-
-    <div id="painelConfig" hidden>
-      <div class="card">
-        <b>Configuração dos apps</b>
-        <div class="sub" style="word-break:normal">Vale para os aparelhos na próxima abertura com internet; nada para republicar. "_todos" vale para todos os apps; a configuração de um app vence a de "_todos". O prazo do teste só vale para app sem empresa (regra 62).</div>
-        <label>App (o APP do index.html do app, ou _todos)<input id="cfApp" type="text" list="cfApps" autocomplete="off" value="_todos"></label>
-        <datalist id="cfApps"><option value="_todos"><option value="fenix-autonomo-x-clt"></datalist>
-        <div class="acoes"><button type="button" class="sec" id="btCfCarregar">Carregar o que está salvo</button></div>
-        <label>Dias de uso do teste (1 a 365; vazio = padrão 15)<input id="cfTrial" type="number" min="1" max="365" inputmode="numeric"></label>
-        <label>Pedir a região (UF e cidade) ao usuário
-          <select id="cfRegiao"><option value="">Não definir</option><option value="true">Sim</option><option value="false">Não</option></select>
+        <b>Configuração dos apps (v6.9)</b>
+        <div class="sub" style="word-break:normal">Vale para todos os apps (documento "_todos") ou para um app (o do app vence). Sem nada gravado, o app usa o padrão: 15 dias de teste, sem portão e sem comercial.</div>
+        <label>Documento
+          <select id="cfApp"><option value="_todos">Todos os apps (_todos)</option><option value="fenix-autonomo-x-clt">fenix-autonomo-x-clt</option><option value="__outro">Outro app…</option></select>
         </label>
-        <p><b>Comercial da Fênix (durante o teste, uma vez por dia)</b></p>
-        <label><span><input id="cfFAtivo" type="checkbox" style="width:auto;min-height:0"> Ligado</span></label>
-        <label>Título<input id="cfFTitulo" type="text" maxlength="120"></label>
-        <label>Texto<input id="cfFTexto" type="text" maxlength="600"></label>
-        <label>Vídeo do YouTube (só o código de 11 caracteres)<input id="cfFYoutube" type="text" maxlength="11" autocomplete="off"></label>
-        <label>Link (https)<input id="cfFLink" type="url" placeholder="https://"></label>
-        <label>Texto do botão do link<input id="cfFRotulo" type="text" maxlength="60"></label>
-        <p><b>Portão diário (depois do teste; desligado = só somente leitura)</b></p>
-        <label><span><input id="cfPAtivo" type="checkbox" style="width:auto;min-height:0"> Ligado</span></label>
-        <label>Segundos do comercial (5 a 120; vazio = 30)<input id="cfPSeg" type="number" min="5" max="120" inputmode="numeric"></label>
-        <label>Patrocínios (lista em JSON: titulo, texto, youtube, link, rotuloLink, ufs, cidades, ativo)
-          <textarea id="cfPat" rows="8" style="width:100%;border:1px solid var(--borda);border-radius:10px;padding:10px;font:13px/1.4 ui-monospace,monospace" placeholder='[{"ativo":true,"titulo":"Loja X","texto":"…","youtube":"abcdefghijk","link":"https://…","rotuloLink":"Ver","ufs":["SE"],"cidades":["aracaju"]}]'></textarea>
-        </label>
-        <div class="acoes"><button type="button" id="btCfSalvar">Salvar</button></div>
+        <label id="cfOutroBox" hidden>Nome do app (igual ao nomeApp do código)<input id="cfOutro" type="text" autocomplete="off"></label>
+        <label>Dias de teste (1 a 365)<input id="cfDias" type="number" min="1" max="365" value="15"></label>
+        <label><input id="cfRegiao" type="checkbox"> Pedir estado e cidade (opcional, com consentimento) para contar a audiência</label>
+        <label><input id="cfPortao" type="checkbox"> Portão diário depois do teste (comercial antes de usar; liga só se você marcar)</label>
+        <label>Segundos do portão (5 a 120)<input id="cfSeg" type="number" min="5" max="120" value="30"></label>
+        <b>Comercial da Fênix (no teste, 1 vez por dia)</b>
+        <label><input id="cfFAtivo" type="checkbox"> Ativo</label>
+        <label>Título<input id="cfFTitulo" type="text" maxlength="80"></label>
+        <label>Texto<textarea id="cfFTexto" maxlength="400" rows="3"></textarea></label>
+        <label>Vídeo do YouTube (só o código de 11 caracteres)<input id="cfFYt" type="text" maxlength="11"></label>
+        <label>Link (https)<input id="cfFLink" type="url"></label>
+        <label>Rótulo do link<input id="cfFRot" type="text" maxlength="40"></label>
+        <label>Patrocínios (lista em JSON). Cada item: ativo, titulo, texto, youtube, link, rotuloLink, ufs ["SE"], cidades ["Aracaju"]. Cidade vence UF, que vence o nacional (sem ufs e sem cidades).
+          <textarea id="cfPatro" rows="8" spellcheck="false">[]</textarea></label>
+        <div class="acoes"><button type="button" id="cfCarregar" class="sec">Carregar do banco</button><button type="button" id="cfSalvar">Salvar configuração</button></div>
         <div id="msgCfg" class="msg" role="status"></div>
       </div>
-    </div>
-
-    <div id="painelAudiencia" hidden>
+      <div class="card">
+        <b>Assinantes da nuvem</b>
+        <div class="sub" style="word-break:normal">A licença definitiva ou por tempo concedida em Clientes já cria o assinante do e-mail do dono. Aqui você também pode conceder ou revogar à mão.</div>
+        <label>E-mail (conta Google)<input id="asEmail" type="email" autocomplete="off"></label>
+        <label>Até (vazio = sem fim)<input id="asAte" type="date"></label>
+        <div class="acoes"><button type="button" id="asConceder">Conceder</button></div>
+        <div id="msgAss" class="msg" role="status"></div>
+        <div id="listaAss"></div>
+      </div>
       <div class="card">
         <b>Audiência por região</b>
-        <div class="sub" style="word-break:normal">Totais somados por cidade, UF e Brasil, só de quem informou a região e tem Conta Fênix (regra 89). UF e cidade são declaradas, não verificadas. Ao repassar a um patrocinador, passe só os números somados, nunca a lista de pessoas.</div>
-        <label>App (vazio = todos)<input id="auApp" type="text" autocomplete="off" placeholder="fenix-autonomo-x-clt"></label>
-        <div class="acoes"><button type="button" id="btAuAtualizar">Atualizar</button></div>
-        <div id="msgAud" class="msg" role="status"></div>
+        <div class="sub" style="word-break:normal">Números somados de quem aceitou informar estado e cidade. Sem nomes e sem e-mails.</div>
+        <div class="acoes"><button type="button" class="sec" id="auAtualizar">Atualizar</button></div>
+        <div id="listaAud"></div>
       </div>
-      <div class="card" id="listaAud"></div>
     </div>
 
     <div id="painelEquipe" hidden>
@@ -214,7 +196,7 @@
 <footer>
   <span id="ano"></span>
   <a href="https://wa.me/5579999680880" target="_blank" rel="noopener">&lt;Cristiano Fênix/&gt;</a> |
-  <a href="https://www.instagram.com/fenixsolucoestecnologicas/" target="_blank" rel="noopener">© Fênix Soluções Tecnológicas</a> · v7.0
+  <a href="https://www.instagram.com/fenixsolucoestecnologicas/" target="_blank" rel="noopener">© Fênix Soluções Tecnológicas</a> · v6.9
 </footer>
 
 <script type="module">
@@ -259,10 +241,8 @@ auth.aoMudarEstado(async (u) => {
   $("telaEntrar").hidden = true; $("telaPainel").hidden = false;
   $("quem").textContent = u.email + " · " + F.admin.NIVEIS[nivel];
   $("abaEquipe").hidden = !F.admin.pode(nivel, "equipe");
+  $("abaNuvem").hidden = !F.admin.pode(nivel, "equipe");
   $("abaIndicacoes").hidden = !F.admin.pode(nivel, "licenca");
-  $("abaAssinantes").hidden = !F.admin.pode(nivel, "licenca");
-  $("abaConfig").hidden = !F.admin.pode(nivel, "equipe");
-  $("abaAudiencia").hidden = !F.admin.pode(nivel, "equipe");
   $("btIndLiga").hidden = !F.admin.pode(nivel, "equipe");
   $("blocoCarimbo").hidden = !F.admin.pode(nivel, "licenca");
   $("msgCarimbo").hidden = !F.admin.pode(nivel, "licenca");
@@ -270,14 +250,17 @@ auth.aoMudarEstado(async (u) => {
   if (F.admin.pode(nivel, "equipe")) carregarEquipe();
 });
 
-const ABAS = { clientes: ["abaClientes", "painelClientes"], indicacoes: ["abaIndicacoes", "painelIndicacoes"], assinantes: ["abaAssinantes", "painelAssinantes"], config: ["abaConfig", "painelConfig"], audiencia: ["abaAudiencia", "painelAudiencia"], equipe: ["abaEquipe", "painelEquipe"] };
 function aba(qual) {
-  Object.keys(ABAS).forEach((k) => { $(ABAS[k][1]).hidden = qual !== k; $(ABAS[k][0]).classList.toggle("on", qual === k); });
+  $("painelNuvem").hidden = qual !== "nuvem"; $("abaNuvem").classList.toggle("on", qual === "nuvem");
+  $("painelClientes").hidden = qual !== "clientes"; $("painelEquipe").hidden = qual !== "equipe"; $("painelIndicacoes").hidden = qual !== "indicacoes";
+  $("abaClientes").classList.toggle("on", qual === "clientes"); $("abaEquipe").classList.toggle("on", qual === "equipe"); $("abaIndicacoes").classList.toggle("on", qual === "indicacoes");
   if (qual === "indicacoes") carregarIndicacoes();
-  if (qual === "assinantes") carregarAssinantes();
-  if (qual === "audiencia") carregarAudiencia();
+  if (qual === "nuvem") { carregarCfg(); carregarAss(); }
 }
-Object.keys(ABAS).forEach((k) => { $(ABAS[k][0]).onclick = () => aba(k); });
+$("abaNuvem").onclick = () => aba("nuvem");
+$("abaIndicacoes").onclick = () => aba("indicacoes");
+$("abaClientes").onclick = () => aba("clientes");
+$("abaEquipe").onclick = () => aba("equipe");
 
 // ---------- clientes ----------
 async function carregarClientes() {
@@ -292,7 +275,7 @@ function seloDe(a) {
   if (a.modo === "somente-leitura") return ["Somente leitura", "s-leitura"];
   if (a.modo === "ativa") return [a.tipo === "definitiva" ? "Definitiva" : "Licença por tempo", "s-ativa"];
   if (a.motivo === "teste-sem-inicio") return ["Sem data de teste", "s-livre"];
-  return ["Teste · " + a.dias + (a.dias === 1 ? " dia de uso" : " dias de uso"), "s-teste"];
+  return ["Teste · " + a.dias + " d", "s-teste"];
 }
 function desenharClientes() {
   const q = $("busca").value.trim().toLowerCase();
@@ -306,22 +289,19 @@ function desenharClientes() {
   const podeLic = F.admin.pode(nivel, "licenca");
   lista.forEach((c) => {
     const [txt, cls] = seloDe(c.acesso);
-    const ac0 = c.acesso;
-    const fim = ac0.tipo === "teste"
-      ? (ac0.diasUsados != null ? " · " + ac0.diasUsados + " de " + F.licenca.DIAS_TESTE + " dias de uso" + (ac0.prazoMaximo ? " · prazo máximo " + fmt(ac0.prazoMaximo) : "") : "")
-      : (ac0.fim ? " · até " + fmt(ac0.fim) : "");
+    const fim = c.acesso.fim ? " · até " + fmt(c.acesso.fim) : "";
     const it = el("div", { class: "item" },
       el("div", {}, el("b", {}, c.nome || "(sem nome)"), el("span", { class: "selo " + cls }, txt)),
       el("div", { class: "sub" }, (c.donoEmail || "sem e-mail") + fim + (c.licencaObs ? " · " + c.licencaObs : "")));
     if (podeLic) {
       const ac = el("div", { class: "acoes" });
       if (c.acesso.tipo === "teste" || c.acesso.modo === "somente-leitura") {
-        ac.append(botao("+15 dias de uso", () => agir(c, () => F.admin.clientes.prorrogarTeste(db, c.id, 15), "Teste prorrogado em 15 dias de uso.")));
-        ac.append(botao("+30 dias de uso", () => agir(c, () => F.admin.clientes.prorrogarTeste(db, c.id, 30), "Teste prorrogado em 30 dias de uso.")));
-        ac.append(botao("Reiniciar teste", () => agir(c, () => F.admin.clientes.reiniciarTeste(db, c.id), "Teste reiniciado: 15 dias de uso a partir de agora.")));
+        ac.append(botao("+15 dias", () => agir(c, () => F.admin.clientes.prorrogarTeste(db, c.id, 15), "Teste prorrogado em 15 dias.")));
+        ac.append(botao("+30 dias", () => agir(c, () => F.admin.clientes.prorrogarTeste(db, c.id, 30), "Teste prorrogado em 30 dias.")));
+        ac.append(botao("Reiniciar 15 dias", () => agir(c, () => F.admin.clientes.reiniciarTeste(db, c.id), "Teste reiniciado: 15 dias a partir de agora.")));
       }
       ac.append(botao("Conceder licença", () => abrirDialogo(c), "amar"));
-      if (c.acesso.modo === "ativa") ac.append(botao("Revogar (voltar ao teste)", () => { if (confirm("Revogar a licença de " + (c.nome || "este cliente") + "? O acesso segue as regras do teste de 15 dias de uso.")) agir(c, () => F.admin.clientes.definirLicenca(db, c.id, { tipo: "teste", por: usuario.email }), "Licença revogada."); }, "perigo"));
+      if (c.acesso.modo === "ativa") ac.append(botao("Revogar (voltar ao teste)", () => { if (confirm("Revogar a licença de " + (c.nome || "este cliente") + "? O acesso segue as regras do teste de 15 dias.")) agir(c, () => F.admin.clientes.definirLicencaComAssinatura(db, c.id, { tipo: "teste", por: usuario.email }), "Licença revogada."); }, "perigo"));
       it.append(ac);
     }
     box.append(it);
@@ -353,7 +333,7 @@ $("dlgOk").onclick = async () => {
   const tipo = $("dlgTipo").value; let ate = null;
   if (tipo === "tempo") { const v = $("dlgAte").value; if (!v) { msg("dlgMsg", "Informe até quando vale.", "erro"); return; } ate = new Date(v + "T23:59:59"); if (ate.getTime() <= Date.now()) { msg("dlgMsg", "A data precisa ser futura.", "erro"); return; } }
   $("dlgOk").disabled = true;
-  try { await F.admin.clientes.definirLicenca(db, empresaDlg.id, { tipo, ate, obs: $("dlgObs").value, por: usuario.email }); $("dlgLic").close(); await carregarClientes(); msg("msgClientes", "Licença concedida.", "ok"); }
+  try { await F.admin.clientes.definirLicencaComAssinatura(db, empresaDlg.id, { tipo, ate, obs: $("dlgObs").value, por: usuario.email }); $("dlgLic").close(); await carregarClientes(); msg("msgClientes", "Licença concedida.", "ok"); }
   catch (e) { msg("dlgMsg", erroTxt(e), "erro"); }
   $("dlgOk").disabled = false;
 };
@@ -422,96 +402,65 @@ $("prOk").onclick = async () => {
 };
 
 
-// ---------- assinantes da nuvem (v7.0, regra 88) ----------
-let assinantes = [];
-async function carregarAssinantes() {
-  msg("msgAss", "Carregando…");
-  try { assinantes = await F.admin.assinantes.listar(db); msg("msgAss", ""); } catch (e) { msg("msgAss", erroTxt(e), "erro"); return; }
-  desenharAssinantes();
-}
-function desenharAssinantes() {
-  const box = $("listaAss"); box.textContent = "";
-  const ativos = assinantes.filter((m) => m.ativo === true).length;
-  box.append(el("b", {}, "Assinantes (" + ativos + " ativos de " + assinantes.length + ")"));
-  if (!assinantes.length) { box.append(el("div", { class: "msg" }, "Nenhum assinante cadastrado.")); return; }
-  assinantes.forEach((m) => {
-    const ativo = m.ativo === true, ate = dt(m.ate), venceu = ate && ate.getTime() < Date.now();
-    const apps = Array.isArray(m.apps) ? m.apps.join(", ") : "*";
-    box.append(el("div", { class: "item" },
-      el("div", {}, el("b", {}, m.nome || m.email), el("span", { class: "selo " + (ativo && !venceu ? "s-ativa" : "s-leitura") }, ativo ? (venceu ? "Vencido" : "Ativo") : "Revogado")),
-      el("div", { class: "sub" }, m.email + " · apps: " + apps + (ate ? " · até " + fmt(ate) : "") + (m.concedidoPor ? " · concedido por " + m.concedidoPor : "")),
-      el("div", { class: "acoes" }, ativo
-        ? botao("Revogar", () => { if (confirm("Revogar a nuvem de " + m.email + "? Ele continua lendo e exportando o que é dele.")) agirAss(() => F.admin.assinantes.revogar(db, m.email), "Nuvem revogada."); })
-        : botao("Reativar", () => agirAss(() => F.admin.assinantes.conceder(db, m.email, { apps: m.apps, ate: ate && !venceu ? ate : undefined, nome: m.nome, por: usuario.email }), "Nuvem reativada."), "amar"))));
-  });
-}
-async function agirAss(fn, okTxt) {
-  msg("msgAss", "Gravando…");
-  try { await fn(); await carregarAssinantes(); msg("msgAss", okTxt, "ok"); } catch (e) { msg("msgAss", erroTxt(e), "erro"); }
-}
-$("btAsRecarregar").onclick = carregarAssinantes;
-$("btAsSalvar").onclick = () => {
-  const apps = $("asApps").value.split(",").map((x) => x.trim()).filter(Boolean);
-  const v = $("asAte").value;
-  agirAss(() => F.admin.assinantes.conceder(db, $("asEmail").value, { apps: apps.length ? apps : ["*"], nome: $("asNome").value, ate: v ? new Date(v + "T23:59:59") : undefined, por: usuario.email }), "Nuvem concedida.")
-    .then(() => { if ($("msgAss").classList.contains("ok")) { $("asEmail").value = ""; $("asNome").value = ""; $("asAte").value = ""; } });
-};
-
-// ---------- configuração dos apps (v7.0, regras 62 e 90) ----------
-function preencherCfg(c) {
-  const f = c.comercialFenix || {}, p = c.portao || {};
-  $("cfTrial").value = c.trialDias != null ? c.trialDias : "";
-  $("cfRegiao").value = typeof c.pedirRegiao === "boolean" ? String(c.pedirRegiao) : "";
-  $("cfFAtivo").checked = f.ativo === true; $("cfFTitulo").value = f.titulo || ""; $("cfFTexto").value = f.texto || "";
-  $("cfFYoutube").value = f.youtube || ""; $("cfFLink").value = f.link || ""; $("cfFRotulo").value = f.rotuloLink || "";
-  $("cfPAtivo").checked = p.ativo === true; $("cfPSeg").value = p.segundos != null ? p.segundos : "";
-  $("cfPat").value = Array.isArray(c.patrocinios) && c.patrocinios.length ? JSON.stringify(c.patrocinios, null, 2) : "";
-}
-function lerCfg() {
-  const c = {};
-  const t = parseInt($("cfTrial").value, 10); if (!isNaN(t)) c.trialDias = t;
-  if ($("cfRegiao").value) c.pedirRegiao = $("cfRegiao").value === "true";
-  const f = { ativo: $("cfFAtivo").checked, titulo: $("cfFTitulo").value, texto: $("cfFTexto").value, youtube: $("cfFYoutube").value, link: $("cfFLink").value, rotuloLink: $("cfFRotulo").value };
-  if (f.ativo || f.titulo || f.texto || f.youtube || f.link) c.comercialFenix = f;
-  const sg = parseInt($("cfPSeg").value, 10);
-  if ($("cfPAtivo").checked || !isNaN(sg)) { c.portao = { ativo: $("cfPAtivo").checked }; if (!isNaN(sg)) c.portao.segundos = sg; }
-  const txt = $("cfPat").value.trim();
-  if (txt) { let lista; try { lista = JSON.parse(txt); } catch (e) { throw new Error("Os patrocínios não são um JSON válido: " + e.message); } if (!Array.isArray(lista)) throw new Error("Os patrocínios precisam ser uma lista [ ... ]."); c.patrocinios = lista; }
-  return c;
-}
-$("btCfCarregar").onclick = async () => {
-  msg("msgCfg", "Carregando…");
-  try { const c = await F.admin.configApps.ler(db, $("cfApp").value.trim()); preencherCfg(c); msg("msgCfg", Object.keys(c).length ? "Configuração carregada." : "Nada salvo para este app ainda: o formulário ficou vazio.", "ok"); }
-  catch (e) { msg("msgCfg", erroTxt(e), "erro"); }
-};
-$("btCfSalvar").onclick = async () => {
-  const app = $("cfApp").value.trim();
-  if (!app) { msg("msgCfg", "Informe o app (ou _todos).", "erro"); return; }
-  let c; try { c = lerCfg(); } catch (e) { msg("msgCfg", e.message, "erro"); return; }
-  if (!confirm("Salvar a configuração de \"" + app + "\"? Ela substitui o que estava salvo e vale na próxima abertura de cada aparelho.")) return;
-  msg("msgCfg", "Gravando…");
+// ---------- nuvem e apps (v6.9) ----------
+const cfgDoc = () => $("cfApp").value === "__outro" ? $("cfOutro").value.trim() : $("cfApp").value;
+$("cfApp").onchange = () => { $("cfOutroBox").hidden = $("cfApp").value !== "__outro"; if ($("cfApp").value !== "__outro") carregarCfg(); };
+$("cfCarregar").onclick = () => carregarCfg();
+async function carregarCfg() {
+  const nome = cfgDoc(); if (!nome) return;
   try {
-    const v = await F.admin.configApps.salvar(db, app, c);
-    preencherCfg(v);
-    const desc = Object.keys(c).filter((k) => v[k] === undefined || (k === "patrocinios" && v.patrocinios.length !== c.patrocinios.length));
-    msg("msgCfg", "Configuração salva." + (desc.length ? " Atenção: o que não passou na validação foi descartado (" + desc.join(", ") + "): confira os limites e os links https." : ""), desc.length ? "erro" : "ok");
+    const r = await F.configRemota.ler(db, nome); const c = r.config;
+    $("cfDias").value = c.trialDias; $("cfRegiao").checked = c.pedirRegiao; $("cfPortao").checked = c.portao.ativo; $("cfSeg").value = c.portao.segundos;
+    const f = c.comercialFenix; $("cfFAtivo").checked = f.ativo; $("cfFTitulo").value = f.titulo; $("cfFTexto").value = f.texto; $("cfFYt").value = f.youtube; $("cfFLink").value = f.link; $("cfFRot").value = f.rotuloLink;
+    $("cfPatro").value = JSON.stringify(c.patrocinios, null, 2);
+    msg("msgCfg", r.existe ? "Configuração carregada." : "Ainda não há documento: mostrando o padrão.", "ok");
+  } catch (e) { msg("msgCfg", erroTxt(e), "erro"); }
+}
+$("cfSalvar").onclick = async () => {
+  const nome = cfgDoc(); if (!nome || !/^[A-Za-z0-9_-]{1,80}$/.test(nome)) { msg("msgCfg", "Informe o nome do app (letras, números, - e _).", "erro"); return; }
+  let patro; try { patro = JSON.parse($("cfPatro").value || "[]"); if (!Array.isArray(patro)) throw new Error("lista"); } catch (e) { msg("msgCfg", "Os patrocínios precisam ser uma lista JSON válida.", "erro"); return; }
+  const bruto = { trialDias: Number($("cfDias").value), pedirRegiao: $("cfRegiao").checked, portao: { ativo: $("cfPortao").checked, segundos: Number($("cfSeg").value) },
+    comercialFenix: { ativo: $("cfFAtivo").checked, titulo: $("cfFTitulo").value, texto: $("cfFTexto").value, youtube: $("cfFYt").value.trim(), link: $("cfFLink").value.trim(), rotuloLink: $("cfFRot").value }, patrocinios: patro };
+  const limpo = F.configRemota.validar(bruto);
+  const avisos = [];
+  if (bruto.comercialFenix.youtube && !limpo.comercialFenix.youtube) avisos.push("vídeo da Fênix inválido (descartado)");
+  if (bruto.comercialFenix.link && !limpo.comercialFenix.link) avisos.push("link da Fênix precisa ser https (descartado)");
+  if (limpo.patrocinios.length < patro.length) avisos.push("patrocínios acima de 50 foram cortados");
+  if (limpo.portao.ativo && !confirm("O portão diário vai passar a exigir o comercial de quem terminou o teste. Confirma?")) return;
+  try {
+    await F.configRemota.gravar(db, nome, bruto, usuario.email);
+    msg("msgCfg", "Configuração salva." + (avisos.length ? " Atenção: " + avisos.join("; ") + "." : ""), avisos.length ? "" : "ok");
+    $("cfPatro").value = JSON.stringify(limpo.patrocinios, null, 2);
   } catch (e) { msg("msgCfg", erroTxt(e), "erro"); }
 };
-
-// ---------- audiência (v7.0, regra 89) ----------
-async function carregarAudiencia() {
-  msg("msgAud", "Carregando…");
-  let r;
-  try { r = await F.admin.audiencia.contar(db, $("auApp").value.trim() || undefined); msg("msgAud", ""); } catch (e) { msg("msgAud", erroTxt(e), "erro"); return; }
-  const box = $("listaAud"); box.textContent = "";
-  box.append(el("b", {}, "Brasil: " + r.brasil + (r.brasil === 1 ? " pessoa" : " pessoas")));
-  if (!r.brasil) { box.append(el("div", { class: "msg" }, "Ninguém informou a região ainda.")); return; }
-  box.append(el("div", { class: "resumo" }, ...r.ufs.map((u) => el("span", {}, u.uf + ": " + u.total))));
-  box.append(el("b", {}, "Por cidade"));
-  r.cidades.slice(0, 100).forEach((c) => box.append(el("div", { class: "item" }, el("b", {}, c.cidade + " · " + c.uf), el("span", { class: "selo s-livre" }, String(c.total)))));
-  if (r.cidades.length > 100) box.append(el("div", { class: "sub" }, "Mostrando as 100 maiores de " + r.cidades.length + " cidades."));
+async function carregarAss() {
+  const box = $("listaAss"); box.textContent = "";
+  try {
+    const lista = await F.assinantes.listar(db);
+    lista.forEach((a) => {
+      const ate = dt(a.ate), vivo = F.assinantes.avaliar(a, "*") || F.assinantes.avaliar(a, (a.apps || [])[0]);
+      box.append(el("div", { class: "item" }, el("div", {}, el("b", {}, a.id), el("span", { class: "selo " + (vivo ? "s-ativa" : "s-leitura") }, vivo ? "Ativo" : "Inativo")),
+        el("div", { class: "sub" }, "apps: " + (a.apps || []).join(", ") + " · até " + (ate ? fmt(ate) : "sem fim") + (a.nome ? " · " + a.nome : "")),
+        el("div", { class: "acoes" }, botao("Revogar", () => { if (confirm("Revogar a assinatura de " + a.id + "?")) F.assinantes.revogar(db, a.id, usuario.email).then(carregarAss).catch((e) => msg("msgAss", erroTxt(e), "erro")); }, "perigo"))));
+    });
+    if (!lista.length) box.append(el("div", { class: "msg" }, "Nenhum assinante ainda."));
+  } catch (e) { msg("msgAss", erroTxt(e), "erro"); }
 }
-$("btAuAtualizar").onclick = carregarAudiencia;
+$("asConceder").onclick = async () => {
+  const v = $("asAte").value; const ate = v ? new Date(v + "T23:59:59") : undefined;
+  try { await F.assinantes.conceder(db, $("asEmail").value, { apps: ["*"], ate, por: usuario.email }); msg("msgAss", "Assinante concedido.", "ok"); $("asEmail").value = ""; await carregarAss(); } catch (e) { msg("msgAss", erroTxt(e), "erro"); }
+};
+async function carregarAud() {
+  const box = $("listaAud"); box.textContent = "Carregando…";
+  try {
+    const r = await F.audiencia.contar(db); box.textContent = "";
+    box.append(el("div", { class: "sub" }, "Total de registros: " + r.total));
+    Object.entries(r.porUF).sort((a, b) => b[1] - a[1]).forEach(([k, n]) => box.append(el("div", { class: "sub" }, k + ": " + n)));
+    box.append(el("b", {}, "Por cidade"));
+    Object.entries(r.porCidade).sort((a, b) => b[1] - a[1]).slice(0, 50).forEach(([k, n]) => box.append(el("div", { class: "sub" }, k + ": " + n)));
+  } catch (e) { box.textContent = ""; msg("msgAss", erroTxt(e), "erro"); }
+}
+$("auAtualizar").onclick = carregarAud;
 
 // ---------- equipe ----------
 async function carregarEquipe() {
