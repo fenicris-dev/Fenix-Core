@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * FÊNIX CORE v7.0
+ * FÊNIX CORE v7.4
  *
  * CONVENÇÃO DE NOME (DUAS CÓPIAS A CADA ENTREGA):
  * O endereço oficial é SEMPRE fenix-core.js (sem número de versão no nome nem
@@ -321,6 +321,10 @@
         botão Voltar do celular e puxar para atualizar desligado) e
         formulario(form) (detecta campos alterados). Só acréscimos.
  * v5.3 — só a versão sobe (nenhuma função nova): nivelamento com o livro.
+ * v7.4 — sem função nova no core: a versão sobe porque a biblioteca inteira nivela (regra 7); a novidade da v7.4 está no firestore.rules (bloco go_publico/go_reservas da regra 81, agora incluído) e no registro-apps.json (linha da Agenda de Viagens).
+ * v7.3 — CHANGE LOG POR APLICATIVO (só acréscimo): `FenixCore.registroApps` (lista, doApp, ultimo, situacao, compararVersoes) com as linhas de registro-apps.json: qual app usa qual versão da biblioteca e quando a edição ocorreu (regra 90).
+ * v7.2 — sem função nova no core: a versão sobe porque a biblioteca inteira nivela (regra 7); a novidade da v7.2 está no firestore.rules (tipos de registro do Datas e Lembretes v2.0).
+ * v7.1 — sem função nova no core: a versão sobe porque a biblioteca inteira nivela (regra 7); a novidade da v7.1 está no Painel (index.html).
  * v7.0 — sem função nova no core: a versão sobe porque a biblioteca inteira nivela (regra 7); a novidade da v7.0 está no firestore.rules (bloco do app Datas e Lembretes, regra 89).
  * v6.9 — TRAZIDO DO APP AUTÔNOMO X CLT v1.7 (só acréscimos): `FenixCore.assinantes` (assinantes_nuvem: nuvem só para quem assina, e-mail verificado), `FenixCore.configRemota` (config_apps: prazo do teste, comercial, portão e patrocínio por UF e cidade, com cache), `FenixCore.audiencia` (região opcional com consentimento e contagem por cidade/UF), `FenixCore.comerciais` (comercial da Fênix no teste e portão diário, desligado por padrão), `admin.clientes.definirLicencaComAssinatura`, `licenca.acesso(dados, agora, {diasTeste})` e `acessoLocal(nomeApp, agora, {diasTeste})`, `armazenamento` com `motivoSemNuvem:"assinantes"`. Padrões iguais aos de antes quando as opções não são passadas.
  * v6.8 — FICHA DE FUNÇÕES, CONSULTAS POR API E ENDEREÇO PADRÃO (só acréscimos): `FenixCore.funcoes` (catálogo da Ficha A a S, `ler`, `situacao`, `diferenca`, `metaTags`, `texto`; marcador `fenix-ficha` + `fenix-ficha-off` no <head>); `FenixCore.consultas` (`cnpj`, `cep`, `isbn`, `gtin`, `fipe`, `ibge`, `ncm`, `banco`, `ddd`, `cnae`, `ligar`; primária + secundárias que só completam o que falta; cache de 24 h; tempo limite de 8 s; sem Firestore); `FenixCore.endereco` (campos padrão, `html`, `ligar`, abreviação de logradouro, complemento e títulos). CPF só com validação.
@@ -3363,7 +3367,7 @@ function criarModuloAcesso(db, colecao = "perfis") {
 // 22. SELO DE VERSÕES (v4.6, regra 61) — "v3.2 | c 4.6" + aviso de core novo
 // ============================================================================
 
-const _CORE_VERSAO = "7.0";
+const _CORE_VERSAO = "7.4";
 const _VERSOES_URL = "https://fenicris-dev.github.io/Fenix-Core/versao.json";
 const _VERSOES_CHAVE = "fenix_versoes_check";
 const _VERSOES_INTERVALO = 6 * 60 * 60 * 1000; // consulta a rede no máximo a cada 6 horas
@@ -5596,6 +5600,100 @@ const comerciais = {
   }
 };
 
+// ============================================================================
+// v7.3 — CHANGE LOG POR APLICATIVO (só acréscimo; regra 90)
+// ============================================================================
+/**
+ * Registro de qual aplicativo usa qual versão da biblioteca e QUANDO a edição ocorreu. É dado escrito à mão
+ * (fonte: registro-apps.json na raiz do repositório e a seção "Registro de aplicativos por versão" do Livro).
+ * O core NÃO descobre sozinho a versão dos outros apps: cada linha entra quando a entrega do app é informada.
+ *   FenixCore.registroApps.lista()              -> todas as linhas (cópias), da mais recente para a mais antiga; sem data, no fim
+ *   FenixCore.registroApps.doApp(id)            -> linhas do app (id como em registro-apps.json, ex. "datas-lembretes")
+ *   FenixCore.registroApps.ultimo(id)           -> a linha mais recente do app, ou null
+ *   FenixCore.registroApps.situacao(id)         -> { app, bibliotecaDoApp, bibliotecaAtual, data, atualizado: true|false|null }
+ *                                                  (null = versão do app a confirmar ou app que ainda não usa o core)
+ *   FenixCore.registroApps.compararVersoes(a, b)-> -1, 0 ou 1 ("6.9" < "7.0")
+ */
+const _REGISTRO_APPS = Object.freeze([
+ {
+  "id": "fenix-agenda-de-viagens",
+  "app": "Fênix | Agenda de Viagens (antigo Go)",
+  "appVersao": "a confirmar",
+  "biblioteca": "a confirmar",
+  "regras": "7.4",
+  "data": "2027-01-01",
+  "resumo": "Bloco go_publico/go_reservas (regra 81) trazido para o firestore.rules da biblioteca na v7.4; versão do app e da biblioteca a confirmar.",
+  "confirmado": false
+ },
+ {
+  "id": "datas-lembretes",
+  "app": "Fênix | Datas e Lembretes",
+  "appVersao": "2.0",
+  "biblioteca": "não usa o core ainda",
+  "regras": "7.2",
+  "data": "2026-12-29",
+  "resumo": "Bloco próprio no firestore.rules (v7.0) e 7 tipos de registro (v7.2). A ligação do app com o core e o Livro (onboarding, licença, selo) continua pendente.",
+  "confirmado": true
+ },
+ {
+  "id": "fenix-autonomo-x-clt",
+  "app": "Fênix | Autônomo x CLT",
+  "appVersao": "1.7",
+  "biblioteca": "6.8",
+  "regras": "25",
+  "data": "2026-12-04",
+  "resumo": "Versão informada pelo próprio app no Guia de envio v1.7; o que ele trouxe virou a v6.9 (regras 86 a 88). Confirmar com que versão ele roda hoje.",
+  "confirmado": true
+ },
+ {
+  "id": "fenix-capsula-do-tempo",
+  "app": "Fênix | Cápsula do Tempo",
+  "appVersao": "a confirmar",
+  "biblioteca": "a confirmar",
+  "regras": "a confirmar",
+  "data": null,
+  "resumo": "Citado como app 1 no padrão do Livro (06/10/2026, Livro v2.5); selo e Ficha a registrar.",
+  "confirmado": false
+ },
+ {
+  "id": "fenix-gestor-do-tempo",
+  "app": "Fênix | Gestor do Tempo",
+  "appVersao": "a confirmar",
+  "biblioteca": "a confirmar",
+  "regras": "a confirmar",
+  "data": null,
+  "resumo": "Em adequação ao padrão do Livro (roteiro da regra 55).",
+  "confirmado": false
+ },
+ {
+  "id": "fenix-controle-de-compras",
+  "app": "Fênix | Controle de Compras",
+  "appVersao": "3.0",
+  "biblioteca": "a confirmar",
+  "regras": "a confirmar",
+  "data": null,
+  "resumo": "Versão 3.0 pelo nome do pacote entregue; biblioteca e data a confirmar.",
+  "confirmado": false
+ }
+].map(l => Object.freeze({ ...l })));
+const registroApps = {
+  compararVersoes(a, b) {
+    const pa = String(a).split(".").map(n => parseInt(n, 10) || 0), pb = String(b).split(".").map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const x = pa[i] || 0, y = pb[i] || 0; if (x !== y) return x < y ? -1 : 1; }
+    return 0;
+  },
+  lista() {
+    return _REGISTRO_APPS.map(l => ({ ...l })).sort((x, y) => (y.data || "").localeCompare(x.data || ""));
+  },
+  doApp(id) { return registroApps.lista().filter(l => l.id === String(id || "")); },
+  ultimo(id) { return registroApps.doApp(id)[0] || null; },
+  situacao(id) {
+    const u = registroApps.ultimo(id); if (!u) return null;
+    const ok = /^\d+(\.\d+)*$/.test(String(u.biblioteca));
+    return { app: u.app, bibliotecaDoApp: u.biblioteca, bibliotecaAtual: _CORE_VERSAO, data: u.data, atualizado: ok ? registroApps.compararVersoes(u.biblioteca, _CORE_VERSAO) >= 0 : null };
+  }
+};
+
 export const FenixCore = {
   salas,
   reservas,
@@ -5642,6 +5740,7 @@ export const FenixCore = {
   configRemota,
   audiencia,
   comerciais,
+  registroApps,
   validarCPF,
   validarCNPJ,
   formatarCPF,

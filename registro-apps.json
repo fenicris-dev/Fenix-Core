@@ -1,0 +1,66 @@
+{
+ "atualizadoEm": "2027-01-01",
+ "biblioteca": "7.4",
+ "linhas": [
+  {
+   "id": "fenix-agenda-de-viagens",
+   "app": "Fênix | Agenda de Viagens (antigo Go)",
+   "appVersao": "a confirmar",
+   "biblioteca": "a confirmar",
+   "regras": "7.4",
+   "data": "2027-01-01",
+   "resumo": "Bloco go_publico/go_reservas (regra 81) trazido para o firestore.rules da biblioteca na v7.4; versão do app e da biblioteca a confirmar.",
+   "confirmado": false
+  },
+  {
+   "id": "datas-lembretes",
+   "app": "Fênix | Datas e Lembretes",
+   "appVersao": "2.0",
+   "biblioteca": "não usa o core ainda",
+   "regras": "7.2",
+   "data": "2026-12-29",
+   "resumo": "Bloco próprio no firestore.rules (v7.0) e 7 tipos de registro (v7.2). A ligação do app com o core e o Livro (onboarding, licença, selo) continua pendente.",
+   "confirmado": true
+  },
+  {
+   "id": "fenix-autonomo-x-clt",
+   "app": "Fênix | Autônomo x CLT",
+   "appVersao": "1.7",
+   "biblioteca": "6.8",
+   "regras": "25",
+   "data": "2026-12-04",
+   "resumo": "Versão informada pelo próprio app no Guia de envio v1.7; o que ele trouxe virou a v6.9 (regras 86 a 88). Confirmar com que versão ele roda hoje.",
+   "confirmado": true
+  },
+  {
+   "id": "fenix-capsula-do-tempo",
+   "app": "Fênix | Cápsula do Tempo",
+   "appVersao": "a confirmar",
+   "biblioteca": "a confirmar",
+   "regras": "a confirmar",
+   "data": null,
+   "resumo": "Citado como app 1 no padrão do Livro (06/10/2026, Livro v2.5); selo e Ficha a registrar.",
+   "confirmado": false
+  },
+  {
+   "id": "fenix-gestor-do-tempo",
+   "app": "Fênix | Gestor do Tempo",
+   "appVersao": "a confirmar",
+   "biblioteca": "a confirmar",
+   "regras": "a confirmar",
+   "data": null,
+   "resumo": "Em adequação ao padrão do Livro (roteiro da regra 55).",
+   "confirmado": false
+  },
+  {
+   "id": "fenix-controle-de-compras",
+   "app": "Fênix | Controle de Compras",
+   "appVersao": "3.0",
+   "biblioteca": "a confirmar",
+   "regras": "a confirmar",
+   "data": null,
+   "resumo": "Versão 3.0 pelo nome do pacote entregue; biblioteca e data a confirmar.",
+   "confirmado": false
+  }
+ ]
+}

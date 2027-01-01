@@ -1,4 +1,4 @@
-Biblioteca Fênix v6.9
+Biblioteca Fênix v7.4
 
 ESTRUTURA DO REPOSITÓRIO (regra 78): na raiz só o que precisa estar na raiz.
 Raiz       : index.html (Painel), fenix-core.js, versao.json, firestore.rules, LEIAME.txt, fenix-admin.html (só redireciona para admin/fenix-admin.html; transitório)
@@ -19,7 +19,32 @@ COMO SUBIR (atenção: o GitHub não apaga sozinho o que ficou para trás):
 3) Abra o Painel (index.html) e toque em "Testar tudo": nenhum item pode ficar em amarelo.
 4) Troque o favorito do Painel administrativo para .../admin/fenix-admin.html.
 
-Novo na v6.9 (core, firestore.rules v25, painel e documentos; trazido do Guia de envio v1.7 do app Autônomo x CLT):
+Novo na v7.4 (firestore.rules v30 e versão dos demais; o core só sobe a versão):
+- O firestore.rules agora INCLUI o bloco go_publico/go_reservas (Fênix | Agenda de Viagens, regra 81), que o core (FenixCore.reservas) exige. Sem ele publicado, a reserva é negada. Continua fora só o Storage (storage.rules, regra 82e).
+- O bloco foi copiado SEM alteração do arquivo enviado pelo app. Publique pela regra 46: compare com o console e publique ESTE arquivo inteiro (nunca só o bloco do app).
+- registro-apps.json: linha da Agenda de Viagens (a confirmar versão do app e da biblioteca).
+- As regras novas NÃO foram testadas no emulador: rode npm test em testes/regras antes.
+
+Da v7.3 continua (Change Log por aplicativo, regra 90; firestore.rules igual ao da v7.2):
+- registro-apps.json (NOVO, vai na RAIZ do repositório): qual app usa qual versão da biblioteca e quando a edição ocorreu. É a fonte da tabela do Livro, do core (FenixCore.registroApps) e do Painel.
+- O bloco de entrega de apps ganhou a "Linha do Change Log": cole-a de volta aqui a cada entrega de app, que a biblioteca registra.
+- Só o que foi informado está preenchido; o resto está "a confirmar".
+
+Da v7.2 continua (SÓ firestore.rules v28 e a versão dos demais; o core só sobe a versão):
+- O bloco do app Datas e Lembretes aceita os 7 tipos de registro da v2.0 do app (aniversario, meta, vencimento, programacao, compromisso, retorno, contagem). A v7.0 e a v7.1 aceitavam só 3 e NEGARIAM os novos.
+- PUBLIQUE ESTE firestore.rules no console (compare antes, regra 46). NUNCA publique o arquivo de regras do app sozinho: ele apaga as regras dos outros apps.
+
+Da v7.1 continua (SÓ o Painel index.html e a versão dos demais; firestore.rules igual ao da v7.0, NÃO precisa publicar de novo se já publicou a v7.0):
+- O item firestore.rules do Painel não aparece mais como erro: o GitHub Pages não serve arquivos .rules (404 normal). Ele mostra "Confira no repositório" e fica fora da contagem.
+
+Da v7.0 continua (SÓ firestore.rules v26 e documentos; o core só sobe a versão):
+- App Datas e Lembretes (regra 89): bloco próprio em dados_pessoais/{uid}/datas-lembretes (só o dono; registro__ e dispositivo__ validados; NÃO exige licença de empresa) e leitura/exclusão do caminho antigo users/{uid}. O bloco genérico de dados_pessoais passa a EXCLUIR essa coleção para a validação valer sempre.
+- Sem esse bloco o app não gravava, porque o bloco genérico exige licença ou prêmio de empresa.
+- COMO PUBLICAR: abra as regras do CONSOLE, compare com firestore.rules deste pacote (regra 46) e publique. NUNCA publique o arquivo de regras de um app só: ele apaga as regras dos outros.
+- As regras novas NÃO foram testadas no emulador: rode npm test em testes/regras antes.
+- Este arquivo também leva as regras da v6.6 (hierarquia da equipe) e da v6.9 (assinantes, config_apps, audiência): publicar este arquivo publica tudo. Se ainda não criou os assinantes (v6.9), faça isso antes.
+
+Da v6.9 continuam (core, firestore.rules v25, painel e documentos; trazido do Guia de envio v1.7 do app Autônomo x CLT):
 - Nuvem só para assinantes (regra 86): coleção assinantes_nuvem; a licença concedida no painel já cria o assinante.
 - Região opcional com consentimento e contagem por cidade/UF (regra 87): audiencia_acessos.
 - Comercial da Fênix no teste, portão diário (DESLIGADO por padrão), patrocínio por cidade, UF e Brasil, prazo do teste configurável (regra 88): config_apps, editado na aba "Nuvem e apps" do painel.
