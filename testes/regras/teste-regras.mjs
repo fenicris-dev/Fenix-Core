@@ -4,7 +4,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import fs from "node:fs";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, serverTimestamp, Timestamp } from "firebase/firestore";
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, collection, serverTimestamp, Timestamp } from "firebase/firestore";
 
 let env;
 const regras = fs.readFileSync(new URL("./firestore.rules", import.meta.url), "utf8");
@@ -577,4 +577,89 @@ test("v7.0 lembretes: os outros apps pessoais continuam como antes (gestor)", ()
 test("v7.2 lembretes: os 7 tipos da v2.0 são aceitos", async () => {
   for (const tp of ["aniversario", "meta", "vencimento", "programacao", "compromisso", "retorno", "contagem"])
     await assertSucceeds(setDoc(doc(como("l1"), DL("l1", "registro__" + tp)), { tipo: tp, nome: "x" }));
+});
+
+// =====================================================================
+// v7.4 — Agenda de Viagens (antigo Go): go_publico e go_reservas (regra 81). Escritos junto com o bloco; AINDA NÃO EXECUTADOS.
+// Cada teste cria os documentos de apoio sem regras (semRegras). Empresa "e1" com dono "dono" aprovado.
+// =====================================================================
+const prepGo = () => semRegras(async (db) => {
+  await setDoc(doc(db, "usuarios_empresa/dono"), { empresaId: "e1", status: "aprovado", papel: "dono" });
+  await setDoc(doc(db, "go_publico/joao"), { slug: "joao", donoUid: "dono", empresaId: "e1", valorKm: 3, taxaBase: 10, bufferMin: 15 });
+});
+const reservaGo = (pas, extra) => ({ slug: "joao", empresaId: "e1", passageiroUid: pas, status: "confirmado", tipo: "agendamento", valorKm: 3, taxaBase: 10, blocos: [10, 11], ...extra });
+test("v7.4 go: perfil público é lido sem login (get) mas não listado", async () => {
+  await prepGo();
+  await assertSucceeds(getDoc(doc(anonimo(), "go_publico/joao")));
+  await assertFails(getDocs(collection(anonimo(), "go_publico")));
+});
+test("v7.4 go: só membro aprovado da empresa cria o perfil, com donoUid e slug corretos", async () => {
+  await semRegras((db) => setDoc(doc(db, "usuarios_empresa/dono"), { empresaId: "e1", status: "aprovado", papel: "dono" }));
+  await assertSucceeds(setDoc(doc(como("dono"), "go_publico/novo"), { slug: "novo", donoUid: "dono", empresaId: "e1", valorKm: 3, taxaBase: 10 }));
+  await assertFails(setDoc(doc(como("estranho"), "go_publico/novo2"), { slug: "novo2", donoUid: "estranho", empresaId: "e1" }));
+  await assertFails(setDoc(doc(como("dono"), "go_publico/outro"), { slug: "diferente", donoUid: "dono", empresaId: "e1" }));
+  await assertFails(setDoc(doc(como("dono"), "go_publico/x3"), { slug: "x3", donoUid: "alguem", empresaId: "e1" }));
+});
+test("v7.4 go: só o dono atualiza o perfil e não muda empresaId nem donoUid", async () => {
+  await prepGo();
+  await assertSucceeds(updateDoc(doc(como("dono"), "go_publico/joao"), { valorKm: 4 }));
+  await assertFails(updateDoc(doc(como("dono"), "go_publico/joao"), { empresaId: "e2" }));
+  await assertFails(updateDoc(doc(como("dono"), "go_publico/joao"), { donoUid: "outro" }));
+  await assertFails(updateDoc(doc(como("estranho"), "go_publico/joao"), { valorKm: 1 }));
+});
+test("v7.4 go: só o dono apaga o perfil", async () => { await prepGo(); await assertFails(deleteDoc(doc(como("estranho"), "go_publico/joao"))); await assertSucceeds(deleteDoc(doc(como("dono"), "go_publico/joao"))); });
+test("v7.4 go: passageiro reserva em lote (reserva + ocupados) com o preço do perfil", async () => {
+  await prepGo(); const db = como("pas1"); const lote = writeBatch(db);
+  lote.set(doc(db, "go_reservas/r1"), reservaGo("pas1", { blocos: [10, 11] }));
+  lote.set(doc(db, "go_publico/joao/ocupados/10"), { bloco: 10, reservaId: "r1" });
+  lote.set(doc(db, "go_publico/joao/ocupados/11"), { bloco: 11, reservaId: "r1" });
+  await assertSucceeds(lote.commit());
+});
+test("v7.4 go: reserva com preço diferente do perfil → NEGADA", async () => { await prepGo(); await assertFails(setDoc(doc(como("pas1"), "go_reservas/r1"), reservaGo("pas1", { valorKm: 1 }))); await assertFails(setDoc(doc(como("pas1"), "go_reservas/r2"), reservaGo("pas1", { taxaBase: 0 }))); });
+test("v7.4 go: reserva em nome de outro passageiro ou já cancelada → NEGADA", async () => { await prepGo(); await assertFails(setDoc(doc(como("pas1"), "go_reservas/r1"), reservaGo("pas2"))); await assertFails(setDoc(doc(como("pas1"), "go_reservas/r2"), reservaGo("pas1", { status: "cancelado" }))); });
+test("v7.4 go: reserva com empresaId diferente do perfil → NEGADA", async () => { await prepGo(); await assertFails(setDoc(doc(como("pas1"), "go_reservas/r1"), reservaGo("pas1", { empresaId: "e2" }))); });
+test("v7.4 go: sem login → NEGADO", async () => { await prepGo(); await assertFails(setDoc(doc(anonimo(), "go_reservas/r1"), reservaGo("x"))); });
+test("v7.4 go: bloqueio só pelo membro da empresa", async () => {
+  await prepGo();
+  await assertSucceeds(setDoc(doc(como("dono"), "go_reservas/b1"), reservaGo("dono", { tipo: "bloqueio", valorKm: undefined, taxaBase: undefined })));
+  await assertFails(setDoc(doc(como("pas1"), "go_reservas/b2"), reservaGo("pas1", { tipo: "bloqueio" })));
+});
+test("v7.4 go: horário já ocupado não pode ser regravado (reserva em dobro)", async () => {
+  await prepGo();
+  await semRegras(async (db) => { await setDoc(doc(db, "go_reservas/r1"), reservaGo("pas1", { blocos: [10] })); await setDoc(doc(db, "go_publico/joao/ocupados/10"), { bloco: 10, reservaId: "r1" }); });
+  const db = como("pas2"); const lote = writeBatch(db);
+  lote.set(doc(db, "go_reservas/r2"), reservaGo("pas2", { blocos: [10] }));
+  lote.set(doc(db, "go_publico/joao/ocupados/10"), { bloco: 10, reservaId: "r2" });
+  await assertFails(lote.commit());
+});
+test("v7.4 go: ocupado sem a reserva no mesmo lote, com campo extra ou id diferente do bloco → NEGADO", async () => {
+  await prepGo();
+  await assertFails(setDoc(doc(como("pas1"), "go_publico/joao/ocupados/10"), { bloco: 10, reservaId: "inexistente" }));
+  await semRegras((db) => setDoc(doc(db, "go_reservas/r1"), reservaGo("pas1")));
+  const db = como("pas1"); const l1 = writeBatch(db); l1.set(doc(db, "go_publico/joao/ocupados/10"), { bloco: 10, reservaId: "r1", nome: "Ana" }); await assertFails(l1.commit());
+  const l2 = writeBatch(db); l2.set(doc(db, "go_publico/joao/ocupados/12"), { bloco: 10, reservaId: "r1" }); await assertFails(l2.commit());
+});
+test("v7.4 go: ocupados são lidos sem login; reservas só pelo passageiro e pela empresa", async () => {
+  await prepGo();
+  await semRegras(async (db) => { await setDoc(doc(db, "go_reservas/r1"), reservaGo("pas1")); await setDoc(doc(db, "go_publico/joao/ocupados/10"), { bloco: 10, reservaId: "r1" }); });
+  await assertSucceeds(getDoc(doc(anonimo(), "go_publico/joao/ocupados/10")));
+  await assertSucceeds(getDoc(doc(como("pas1"), "go_reservas/r1")));
+  await assertSucceeds(getDoc(doc(como("dono"), "go_reservas/r1")));
+  await assertFails(getDoc(doc(como("pas2"), "go_reservas/r1")));
+  await assertFails(getDoc(doc(anonimo(), "go_reservas/r1")));
+});
+test("v7.4 go: cancelar muda só status e campos de cancelamento; nunca apaga", async () => {
+  await prepGo(); await semRegras((db) => setDoc(doc(db, "go_reservas/r1"), reservaGo("pas1")));
+  await assertSucceeds(updateDoc(doc(como("pas1"), "go_reservas/r1"), { status: "cancelado", canceladoEm: serverTimestamp(), canceladoPor: "pas1", motivoCancelamento: "x" }));
+  await semRegras((db) => setDoc(doc(db, "go_reservas/r2"), reservaGo("pas1")));
+  await assertFails(updateDoc(doc(como("pas1"), "go_reservas/r2"), { status: "cancelado", valorKm: 0 }));
+  await assertFails(updateDoc(doc(como("pas2"), "go_reservas/r2"), { status: "cancelado" }));
+  await assertFails(deleteDoc(doc(como("pas1"), "go_reservas/r2")));
+});
+test("v7.4 go: libertar os horários ao cancelar (apagar ocupado) só pelo passageiro ou pela empresa", async () => {
+  await prepGo();
+  await semRegras(async (db) => { await setDoc(doc(db, "go_reservas/r1"), reservaGo("pas1")); await setDoc(doc(db, "go_publico/joao/ocupados/10"), { bloco: 10, reservaId: "r1" }); await setDoc(doc(db, "go_publico/joao/ocupados/11"), { bloco: 11, reservaId: "r1" }); });
+  await assertFails(deleteDoc(doc(como("pas2"), "go_publico/joao/ocupados/10")));
+  await assertSucceeds(deleteDoc(doc(como("pas1"), "go_publico/joao/ocupados/10")));
+  await assertSucceeds(deleteDoc(doc(como("dono"), "go_publico/joao/ocupados/11")));
 });
