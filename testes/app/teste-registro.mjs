@@ -27,16 +27,16 @@ fs.writeFileSync("" + (await import("os")).tmpdir() + "/_fenix_v73_test.mjs", st
 const { FenixCore: F } = await import("" + (await import("os")).tmpdir() + "/_fenix_v73_test.mjs?" + Date.now());
 let ok = 0, falhas = 0;
 const t = (nome, cond) => { if (cond) ok++; else { falhas++; console.log("FALHOU:", nome); } };
+import fs2 from "fs";
 const db = {}; const RA = F.registroApps;
 t("lista traz as linhas e ordena pela data (mais recente primeiro, sem data no fim)", RA.lista().length >= 5 && RA.lista()[0].data >= RA.lista()[1].data && RA.lista().slice(-1)[0].data === null);
 t("lista devolve cópias (alterar não afeta o registro)", (() => { const l = RA.lista(); l[0].appVersao = "x"; return RA.lista()[0].appVersao !== "x"; })());
 t("doApp e ultimo", RA.doApp("datas-lembretes").length === 1 && RA.ultimo("datas-lembretes").appVersao === "2.0" && RA.ultimo("nao-existe") === null && RA.doApp().length === 0);
 t("compararVersoes", RA.compararVersoes("6.9", "7.0") === -1 && RA.compararVersoes("7.0", "7.0") === 0 && RA.compararVersoes("7.10", "7.9") === 1 && RA.compararVersoes("7", "7.0") === 0);
 const sAut = RA.situacao("fenix-autonomo-x-clt");
-t("situação: app com biblioteca abaixo da atual", sAut.bibliotecaDoApp === "6.8" && sAut.bibliotecaAtual === "7.3" && sAut.atualizado === false);
+t("situação: app com biblioteca abaixo da atual", sAut.bibliotecaDoApp === "6.8" && sAut.bibliotecaAtual === JSON.parse(fs2.readFileSync(new URL("../../versao.json", import.meta.url), "utf8")).core && sAut.atualizado === false);
 t("situação: app que não usa o core ou a confirmar → null", RA.situacao("datas-lembretes").atualizado === null && RA.situacao("fenix-gestor-do-tempo").atualizado === null);
 t("situação de app inexistente", RA.situacao("x") === null);
-import fs2 from "fs";
 const js = JSON.parse(fs2.readFileSync(new URL("../../registro-apps.json", import.meta.url), "utf8"));
 t("registro-apps.json igual ao do core", JSON.stringify(js.linhas.map(l => l.id).sort()) === JSON.stringify(RA.lista().map(l => l.id).sort()) && js.linhas.every(l => { const c = RA.ultimo(l.id); return c.appVersao === l.appVersao && c.biblioteca === l.biblioteca && c.data === l.data; }));
 t("todas as linhas com data no formato AAAA-MM-DD ou nula", RA.lista().every(l => l.data === null || /^\d{4}-\d{2}-\d{2}$/.test(l.data)));
