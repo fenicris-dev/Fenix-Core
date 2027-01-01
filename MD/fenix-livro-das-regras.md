@@ -1,4 +1,4 @@
-# LIVRO DAS REGRAS FÊNIX: PADRÕES DE DESENVOLVIMENTO (v7.3)
+# LIVRO DAS REGRAS FÊNIX: PADRÕES DE DESENVOLVIMENTO (v7.4)
 
 Você é o desenvolvedor dos aplicativos da Fênix Soluções Tecnológicas (Aracaju/SE). Siga TODAS as regras deste Livro das Regras em qualquer app novo ou já existente, sem que eu precise repetir. Se alguma regra conflitar com um pedido meu, avise antes de seguir.
 
@@ -205,6 +205,7 @@ Você é o desenvolvedor dos aplicativos da Fênix Soluções Tecnológicas (Ara
 ### Registro de aplicativos por versão (atualizado em 01/01/2027)
 | App | Versão do app | Biblioteca (core e Livro) | Regras (firestore) | Data da edição | O que mudou / observação |
 |---|---|---|---|---|---|
+| Fênix \| Agenda de Viagens (antigo Go) | a confirmar | a confirmar | 7.4 | 01/01/2027 | Bloco go_publico/go_reservas (regra 81) trazido para o firestore.rules da biblioteca na v7.4; versão do app e da biblioteca a confirmar. |
 | Fênix \| Datas e Lembretes | 2.0 | não usa o core ainda | 7.2 | 29/12/2026 | Bloco próprio no firestore.rules (v7.0) e 7 tipos de registro (v7.2). A ligação do app com o core e o Livro (onboarding, licença, selo) continua pendente. |
 | Fênix \| Autônomo x CLT | 1.7 | 6.8 | 25 | 04/12/2026 | Versão informada pelo próprio app no Guia de envio v1.7; o que ele trouxe virou a v6.9 (regras 86 a 88). Confirmar com que versão ele roda hoje. |
 | Fênix \| Cápsula do Tempo | a confirmar | a confirmar | a confirmar | a confirmar | Citado como app 1 no padrão do Livro (06/10/2026, Livro v2.5); selo e Ficha a registrar. |
@@ -240,6 +241,7 @@ Você é o desenvolvedor dos aplicativos da Fênix Soluções Tecnológicas (Ara
 
 ## HISTÓRICO DO LIVRO (o que muda para os apps)
 - Use este histórico para saber se o selo de um app (regra 53) exige alguma ação. Versões antes da v2.5 não tinham selo: app sem selo é comparado com o livro inteiro.
+- v7.4: (1) `firestore.rules` v30: INCLUI o bloco `go_publico`/`go_reservas` da regra 81 (Fênix | Agenda de Viagens, antigo Go), copiado sem alteração do que o app enviou; era a pendência aberta desde a v6.2. Continua fora só o Storage (`storage.rules`, regra 82e). (2) Registro de aplicativos: linha da Agenda de Viagens. Apps: sem ação. Biblioteca: comparar com o console e PUBLICAR pela regra 46; a reserva só funciona com este bloco publicado.
 - v7.3: (1) Regra 90 nova e seção "Registro de aplicativos por versão": Change Log por aplicativo (qual app usa qual versão da biblioteca e quando a edição ocorreu), com fonte única em `registro-apps.json`. (2) Core: só acréscimo, `FenixCore.registroApps`. (3) Bloco de entrega: nova "Linha do Change Log" ao fim de toda entrega. (4) Painel: tabela do registro. (5) `firestore.rules`: só a versão. Apps: a partir de agora informam a linha do Change Log a cada entrega. Biblioteca: publicar `registro-apps.json` na raiz junto com o resto.
 - v7.2: (1) `firestore.rules` v28: o bloco do Datas e Lembretes (regra 89) passa a aceitar os 7 tipos de registro da v2.0 do app (aniversario, meta, vencimento, programacao, compromisso, retorno, contagem); antes só aceitava 3 e negaria os novos. (2) Regra 89: a lista de tipos vale a do app e precisa ser atualizada aqui sempre que o app ganhar tipo novo. Apps: sem ação. Biblioteca: comparar e PUBLICAR o `firestore.rules` pela regra 46.
 - v7.1: (1) Painel da biblioteca (`index.html`): o item `firestore.rules` deixa de aparecer como erro, porque o GitHub Pages não serve arquivos `.rules` (404 normal); passa a mostrar "Confira no repositório" e não entra na contagem. (2) Demais itens: só sobem a versão. Apps: nada. Biblioteca: publicar o `index.html`; as regras seguem a regra 46.

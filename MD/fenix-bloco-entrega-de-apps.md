@@ -1,4 +1,4 @@
-# Bloco de entrega de apps Fênix (v7.3)
+# Bloco de entrega de apps Fênix (v7.4)
 
 Cole este bloco no começo do chat de cada app, junto com o pacote da biblioteca (.zip) anexado.
 

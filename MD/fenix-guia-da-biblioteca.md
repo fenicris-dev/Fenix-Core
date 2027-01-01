@@ -1,4 +1,4 @@
-# GUIA DA BIBLIOTECA FÊNIX (v7.3)
+# GUIA DA BIBLIOTECA FÊNIX (v7.4)
 
 Este guia explica, em português claro, tudo o que existe na biblioteca Fênix: o que cada função do Fênix Core faz e para que serve cada regra do Livro das Regras. Ele também funciona como o **Changelog da biblioteca** (Parte 4). Acompanha todo pacote novo e é atualizado a cada versão, junto com o livro, o core, os templates e os documentos legais, que andam sempre com o mesmo número (regra 7).
 
@@ -9,7 +9,7 @@ Endereço base de tudo: https://fenicris-dev.github.io/Fenix-Core/
 | Arquivo | Onde fica | Para que serve |
 |----------------------------------------|------------------|------------------------------------------|
 | `fenix-core.js` | raiz | Biblioteca de funções que todo app carrega (módulo ES, exporta `FenixCore`). |
-| `versao.json` | raiz | Arquivo pequeno com a versão publicada do core e do livro (`{"core":"7.3","livro":"7.3"}`). O selo dos apps (regra 61) o consulta para avisar que existe core novo. Entra em todo pacote. |
+| `versao.json` | raiz | Arquivo pequeno com a versão publicada do core e do livro (`{"core":"7.4","livro":"7.4"}`). O selo dos apps (regra 61) o consulta para avisar que existe core novo. Entra em todo pacote. |
 | `index.html` | raiz | Painel da biblioteca: testa cada endereço oficial, confere se tudo está na mesma versão e roda testes ao vivo de CNPJ e CEP. |
 | `admin/fenix-admin.html` | pasta `admin/` | Painel administrativo (v4.9): clientes, licenças e equipe Fênix, com login Google. Só a equipe entra; as regras do Firestore conferem o nível. Não vai dentro de app. |
 | `fenix-admin.html` | raiz | Só um redirecionamento para `admin/fenix-admin.html` (v5.7), para os favoritos antigos. Transitório: pode ser apagado quando não for mais necessário. |
@@ -647,6 +647,7 @@ O bloco `match /salas/{codigo}` fica no fim do `firestore.rules`, dentro de `mat
 Cada linha diz o que mudou e o que isso exige dos apps. As versões v1.x e v2.x do core vieram antes do livro atual; as versões v3.x são niveladas entre livro, core, templates e documentos legais.
 
 ### Versões v3.x (niveladas)
+- **v7.4**: `firestore.rules` v30 inclui o bloco `go_publico` (perfil público, ocupados por bloco de 15 min) e `go_reservas` da regra 81 (Fênix | Agenda de Viagens), que `FenixCore.reservas` exige desde a v6.2; o bloco foi copiado sem alteração do que o app enviou. Continua fora só o Storage (regra 82e). Registro de aplicativos: linha da Agenda de Viagens. Core: só sobe a versão. Apps: sem ação. Biblioteca: comparar com o console e publicar pela regra 46; sem este bloco publicado a reserva é negada.
 - **v7.3**: Change Log por aplicativo (regra 90): `registro-apps.json`, `FenixCore.registroApps` (só acréscimo), seção "Registro de aplicativos por versão" no Livro, "Linha do Change Log" no bloco de entrega e tabela no Painel. `firestore.rules`: só a versão. Apps: passam a informar a linha a cada entrega. Biblioteca: publicar também o `registro-apps.json` na raiz.
 - **v7.2**: `firestore.rules` v28: o bloco do Datas e Lembretes aceita os 7 tipos de registro da v2.0 do app (aniversario, meta, vencimento, programacao, compromisso, retorno, contagem). Core: só sobe a versão. Apps: sem ação. Biblioteca: comparar com o console e publicar pela regra 46.
 - **v7.1**: Painel da biblioteca (`index.html`): o item `firestore.rules` mostra "Confira no repositório" em vez de erro (o GitHub Pages não serve arquivos `.rules`, então o 404 é normal) e sai da contagem. Core, regras e Livro: só sobem a versão. Apps: nada. Biblioteca: publicar o `index.html`.
