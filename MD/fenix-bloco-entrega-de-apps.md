@@ -1,4 +1,4 @@
-# Bloco de entrega de apps Fênix (v7.0)
+# Bloco de entrega de apps Fênix (v7.3)
 
 Cole este bloco no começo do chat de cada app, junto com o pacote da biblioteca (.zip) anexado.
 
@@ -16,6 +16,11 @@ Cole este bloco no começo do chat de cada app, junto com o pacote da biblioteca
 - Onde guardar os dados (regra 77): `FenixCore.armazenamento.iniciar({ app, nomeApp, temNuvem, modoAtual, container, aoMudar })` uma vez, depois do `init`: pergunta no primeiro acesso (padrão: só neste aparelho, com o aviso de perda de dados) e deixa mudar em Ajuda ou Configurações; o app só sincroniza se `armazenamento.nuvem(app)` for verdadeiro.
 - Estrutura de pastas do repositório do app (regra 78): na raiz só `index.html`, `LEIAME.txt` e, se for PWA, `manifest.json` e o service worker; manual em `MD/` (md) e `DOC/` (pdf), ícones próprios em `Icon/`, cópias com versão em `versoes/`. O zip já sai nessa estrutura.
 - Teste de fumaça e a versão de volta informada.
+
+## Linha do Change Log (regra 90), ANTES da conferência
+> Change Log: app: <nome> | versão do app: X.X | biblioteca (selo c): X.X | regras do Firestore: X | data: dd/mm/aaaa | o que mudou: <uma frase>
+
+A data é a do dia da entrega. O Cristiano leva essa linha para a biblioteca. Se não souber a versão da biblioteca ou das regras, escreva "a confirmar".
 
 ## Última linha de TODA entrega (obrigatória)
 > Conferência de entrega: versão no nome: sim/não | index.html: sim/não | zip com LEIAME: sim/não/não se aplica | selo: sim/não | Changelog e Manual: sim/não | teste de fumaça: sim/não | versão de volta: vX.X | botão Compartilhar: sim/não | onde guardar os dados: sim/não | estrutura de pastas: sim/não
