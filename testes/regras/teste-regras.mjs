@@ -573,3 +573,8 @@ test("v7.0 lembretes: caminho antigo users/{uid}: dono lê e apaga, NÃO grava",
   await assertSucceeds(deleteDoc(doc(como("l1"), "users/l1/registros/r1")));
 });
 test("v7.0 lembretes: os outros apps pessoais continuam como antes (gestor)", () => assertSucceeds(setDoc(doc(como("uA"), "dados_pessoais/uA/gestor/t9"), { v: 1 })));
+
+test("v7.2 lembretes: os 7 tipos da v2.0 são aceitos", async () => {
+  for (const tp of ["aniversario", "meta", "vencimento", "programacao", "compromisso", "retorno", "contagem"])
+    await assertSucceeds(setDoc(doc(como("l1"), DL("l1", "registro__" + tp)), { tipo: tp, nome: "x" }));
+});
