@@ -1,4 +1,4 @@
-Teste de fumaça dos apps Fênix (regra 68, biblioteca v7.0)
+Teste de fumaça dos apps Fênix (regra 68, biblioteca v7.3)
 
 Para que serve: conferir, antes de entregar um app, o básico que não pode quebrar: abre sem erro de JavaScript, sem rolagem horizontal em 360 px e em tela maior, toques de 44 px, campos com rótulo, imagens com alt, roteiro de criar/editar/apagar um registro, texto digitado que não vira código (regra 64) e abertura sem internet.
 
@@ -16,3 +16,5 @@ Novo na v6.8: teste-consultas.mjs (60 casos) testa endereço, consultas e Ficha 
 
 Novo na v6.9: teste-assinantes.mjs (61 casos) testa assinantes da nuvem, configuração remota (prazo, comercial, patrocínio), audiência por região, escolha de patrocínio (cidade, UF, nacional, Fênix), contador do portão e licença com prazo configurável, tudo com Firestore SIMULADO. A janela do comercial (DOM) não é coberta por teste automático: confira no navegador. As regras novas (assinantes_nuvem, config_apps, audiencia_acessos) têm 27 testes em ../regras/teste-regras.mjs que precisam do emulador (npm test) e ainda não foram executados.
 Correção na v7.0: teste-mascaras.mjs e teste-consultas.mjs gravavam o arquivo temporário numa pasta fixa do ambiente de criação; agora usam a pasta temporária do seu computador.
+
+Novo na v7.3: teste-registro.mjs (10 casos) testa FenixCore.registroApps (lista, doApp, ultimo, situacao, compararVersoes) e confere que registro-apps.json é igual ao que está dentro do core.
